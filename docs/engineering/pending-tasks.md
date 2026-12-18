@@ -132,3 +132,10 @@ Ranked by severity. F-numbers match the session notes.
 - Tune `N` (minor-recalibrate cadence) after real lesson data; currently 5. *(Superseded by Proposal 0001 T4 — make recalibration evidence-triggered rather than a fixed count.)*
 - Possible `/primer config` verb to set N and register without a full recalibrate.
 - Consider a "transfer-confirm" micro-probe in the first lesson that touches an assumed-held skill (closes the Phase-3 transfer assumption).
+
+### Proposal 0005 — learner frontend + animated figures: **[proposed — awaiting scope decision]**
+
+See `proposals/0005-learner-frontend-and-animated-figures.md`. Depends on Proposal 0004 Wave V landing first.
+
+- [ ] Decide scope; resolve H1's open question (how a non-technical user authenticates the Agent SDK) before building.
+- [ ] Verify MCP Apps rendering in Claude Desktop on macOS, Windows and Linux before committing to H2.
