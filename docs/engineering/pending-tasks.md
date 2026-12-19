@@ -135,7 +135,8 @@ Ranked by severity. F-numbers match the session notes.
 
 ### Proposal 0005 — learner frontend + animated figures: **[proposed — awaiting scope decision]**
 
-See `proposals/0005-learner-frontend-and-animated-figures.md`. Depends on Proposal 0004 Wave V landing first.
+See `proposals/0005-learner-frontend-and-animated-figures.md`. Depends on Proposal 0004 Wave V items V1–V3 landing first (V4 moves into 0005 as F4).
 
 - [ ] Decide scope; resolve H1's open question (how a non-technical user authenticates the Agent SDK) before building.
 - [ ] Verify MCP Apps rendering in Claude Desktop on macOS, Windows and Linux before committing to H2.
+- [ ] U4 part 2 can land early: move the review-miss wiring (retention-miss entry + confidence drop) from SKILL.md prose into `primer_state.py`.
