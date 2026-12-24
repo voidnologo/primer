@@ -18,7 +18,7 @@ textarea,button{font:inherit}textarea{flex:1;min-width:0;padding:.5rem}#problem{
 <header><h1 id="title">Primer</h1><p id="state" role="status">Connecting…</p></header>
 <main id="log" role="log"></main>
 <p id="problem" role="alert"></p>
-<form id="form"><textarea id="reply" rows="2" aria-label="Your reply" disabled></textarea><button disabled>Send</button></form>
+<form id="form"><textarea id="reply" rows="2" aria-label="Your reply" autofocus></textarea><button disabled>Send</button></form>
 <script>
 {
 const $ = (id) => document.getElementById(id), token = location.hash.slice(1), button = document.querySelector('button')
@@ -39,8 +39,16 @@ function draw() {
   }
   if (gone) open = null
   if (!open && !gone) log.append(make('p', last === 'end' ? 'Lesson finished.' : 'Thinking…'))
-  if (open !== stop) { stop = open; $('reply').value = ''; if (open) ask('/draft?id=' + open).then((r) => r.json()).then((d) => { if (stop === open && !$('reply').value) $('reply').value = d.text }) }
-  $('reply').disabled = button.disabled = !open
+  // The box stays on while Claude works: switching it off drops the cursor, and early typing would be lost.
+  $('reply').disabled = !!gone || last === 'end'
+  button.disabled = !open
+  if (open !== stop) {
+    if (stop) $('reply').value = ''
+    stop = open
+    if (open && $('reply').value) $('reply').oninput()
+    else if (open) ask('/draft?id=' + open).then((r) => r.json()).then((d) => { if (stop === open && !$('reply').value) $('reply').value = d.text })
+    $('reply').focus({ preventScroll: true })
+  }
   $('problem').textContent = gone
   scrollTo(0, document.body.scrollHeight)
 }
@@ -52,7 +60,7 @@ source.onmessage = (m) => {
   draw()
 }
 source.onerror = () => { $('state').textContent = 'Disconnected. Everything so far is saved. Run /primer resume to carry on.' }
-$('reply').oninput = () => { clearTimeout(timer); const id = stop, text = $('reply').value; timer = setTimeout(() => ask('/draft', { id, text }).catch(() => {}), 300) }
+$('reply').oninput = () => { clearTimeout(timer); if (!stop) return; const id = stop, text = $('reply').value; timer = setTimeout(() => ask('/draft', { id, text }).catch(() => {}), 300) }
 $('form').onsubmit = async (e) => {
   e.preventDefault(); const text = $('reply').value.trim(); if (!stop || !text) return
   clearTimeout(timer); button.disabled = true; $('problem').textContent = ''
