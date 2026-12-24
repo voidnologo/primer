@@ -6,6 +6,22 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0034 · 2026-12-24 · Lessons move to a browser page attached to the learner's session, and the record comes first
+
+**Decision:** Full lessons move from the terminal to a local page. The learner's own Claude Code session stays the tutor and drives the page with a stdlib command, `tools/primer_lesson.py`. **Every step is written to `notes/lesson.jsonl` and flushed before anyone sees it, and a reply is on disk before the learner is told it arrived.** The page, the readable log and a resumed lesson are all drawn from that file. Each lesson gets a folder whose `README.md` is the article. Requirements and architecture are in Proposal 0006, which replaces 0005.
+
+**Context:** the maintainer's conditions were that walking away never loses a lesson, even for days or across machines, and that finished lessons read on GitHub without primer. The terminal gave both for free because a lesson was files. A page that streams to a browser loses both unless the record comes first, so the record is the lesson and the page is a view of it.
+
+**Why attach to the session.** 0005 put the Agent SDK first and left its sign-in open. Anthropic's compliance page tells developers of products, Agent SDK ones included, to use API keys, and bars routing requests through a user's plan sign-in. Commands run inside unmodified Claude Code use the learner's own sign-in.
+
+**Why resuming does not depend on the old session.** Claude Code deletes sessions after 30 days by default, and they stay on one machine. So the tutor's notes (`notes/tutor.md`) are saved with the lesson, and any new session can carry on from them. The original session's ID is recorded too, as a shortcut where it still exists.
+
+**Two machines, one lesson.** Git would join two diverged records line by line into a conversation nobody had. `primer_sync` now takes the longer record when one simply continues the other, and keeps both side by side when they went separate ways. It also retries commits stranded by an earlier failed push, which it used to report as "nothing to sync" forever.
+
+**Alternatives:** Claude Code channels (deferred: research preview); keeping the record in `.STATE.md` (rejected: the model rewrites that file by hand, and a script appending to it would race); letting git rebase lesson records (rejected above).
+
+**Tradeoff:** the instance repo gets a commit every few minutes during a lesson, and the record's format becomes a promise to old lessons, so it carries a version.
+
 ## D-0033 · 2026-10-14 · Register becomes a table with confidence and evidence; intake seeds it, lessons move it
 
 **Decision:** Replace the profile template's free-form *Preferences* register lines with a **Register table**: voice, directness when wrong, pushback, being wrong in front of the tutor, presentation before the first question, narrative density, visuals. Each row has a setting, a confidence and its evidence, like a depth marker. Intake Phase 4 asks one question per row and records the answers at `low` as "intake, self-report", explicitly presented to the learner as a starting point. `feedback-protocol.md` gains *Register is learned*, which defines what counts as evidence, how a row moves (confidence at minor recalibrate on two or more consistent observations; settings at deep recalibrate or immediately on a direct learner statement or edit; proposals that run against what the learner said are shown, never applied silently), and what no row may do. **Productive-struggle tolerance is removed as a field.**

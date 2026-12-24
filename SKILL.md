@@ -41,6 +41,7 @@ The `primer/*` files are the **engine** — they ship with the public core. Only
 | `primer/research-protocol.md` | same time as `source-canon.md` | running the pass — query classes, vetting procedure, recording verdicts |
 | `primer/visuals.md` | a lesson that will show a figure | choosing a diagram form |
 | `primer/diagramming.md` | authoring a figure spec | composing the figure or its blanked variant |
+| `primer/browser.md` | the learner asks for the lesson in the browser, or picks up one that began there | starting the page, or sending it anything |
 
 Read only what the verb needs. `index` and `profile` need none of them.
 
@@ -67,6 +68,10 @@ Then read `$DATA_DIR/learner/profile.md` and `$DATA_DIR/learner/topic-index.md` 
 Mechanical bookkeeping — spaced-repetition scheduling, confidence decay, the recalibrate trigger, the escape-hatch counter — runs as code: `python3 ${CLAUDE_SKILL_DIR}/tools/primer_state.py --data-dir "$DATA_DIR" <cmd>` (Python stdlib only; commands: `review-due`, `review-grade`, `review-add`, `review-history`, `markers-decay`, `recalibrate-check`, `recalibrate-mark`, `hatch-log`, `hatch-trend`). Call it and act on its output; don't recompute dates/intervals/counts by hand — that's token-expensive and error-prone. It reads and rewrites the markdown state files (which remain the source of truth, hand-editable and git-syncable). See `primer/feedback-protocol.md` and DECISIONS D-0018/D-0020.
 
 The same rule covers the **source ledger**: `python3 ${CLAUDE_SKILL_DIR}/tools/primer_sources.py --data-dir "$DATA_DIR" <cmd>` (commands: `sources-add`, `sources-check`, `sources-stale`, `sources-unverified`, `sources-floor`, `sources-promote`, `sweep-record`, `sweep-check`). Freshness is arithmetic over dates — ask the script, don't eyeball it. See `primer/research-protocol.md` and D-0025.
+
+## This session
+
+This session's ID is `${CLAUDE_SESSION_ID}`. Browser lessons record it so the learner can reopen this conversation later: pass it to `primer_lesson.py` as `--session`.
 
 ## The argument
 
@@ -126,7 +131,7 @@ For each prompt, grade the learner's recall and let the scheduler reschedule it:
 
 ## `/primer resume` — Continue an in-progress lesson
 
-Look for in-progress state at `$DATA_DIR/lessons/<domain>/<YYYY-MM-DD>-<slug>.STATE.md` — a sidecar next to where the finished artifact will land (`primer/lesson-template.md`). If one exists, ask if it should be resumed. Otherwise surface the most recent unfinished lesson. On completion, the `.STATE.md` sidecar is removed and the `<YYYY-MM-DD>-<slug>.md` artifact remains.
+Look for unfinished lessons in both places. Browser lessons: `python3 ${CLAUDE_SKILL_DIR}/tools/primer_lesson.py list` (then follow *Picking one back up* in `primer/browser.md`). Terminal lessons: look for in-progress state at `$DATA_DIR/lessons/<domain>/<YYYY-MM-DD>-<slug>.STATE.md` — a sidecar next to where the finished artifact will land (`primer/lesson-template.md`). If one exists, ask if it should be resumed. Otherwise surface the most recent unfinished lesson. On completion, the `.STATE.md` sidecar is removed and the `<YYYY-MM-DD>-<slug>.md` artifact remains.
 
 **A sidecar is a frozen plan and the learner model has kept moving. Re-check it before deploying any of it** — three cheap reads, and all three have caught something in practice:
 

@@ -1,6 +1,6 @@
 # Proposal 0005 — A learner frontend, a presentation protocol, and animated figures
 
-> **Status:** proposed, awaiting scope decision. Written 2026-12-18.
+> **Status:** replaced by Proposal 0006 on 2026-12-24. Kept for its library review and evidence. Written 2026-12-18.
 >
 > **Evidence base:** a review of fourteen animation and agent-UI libraries against this repo's constraints (license, maintenance activity, coupling, install weight), checked against GitHub metadata on 2026-12-18; the MCP Apps client matrix on modelcontextprotocol.io and Anthropic's MCP Apps docs; and Proposal 0004's portability audit, which this proposal builds on rather than repeats.
 >
