@@ -40,7 +40,7 @@ from datetime import date
 from pathlib import Path
 
 # The directories the engine writes. Anything else in the learner's repo is theirs.
-OWNED = ("learner", "lessons")
+OWNED = ("learner", "lessons", "figures")
 
 # A browser lesson's record, inside its folder (primer_lesson.py).
 RECORD = "/notes/lesson.jsonl"

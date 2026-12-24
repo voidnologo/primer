@@ -4,40 +4,57 @@
 
 **Project:** primer — adaptive Primer-style learning system. Class/instance: public core (engine) + private per-user data repo (profile + lessons).
 
-**Engine:** v0.5.2. Five test suites under `tools/`, all green.
+**Engine:** v0.9.0. Nine Python test suites under `tools/`, five browser checks under `frontend/checks/`, all green.
 
-## Last session (4) — first live end-to-end run
+## Last session (5) — lessons moved to the browser
 
-Sessions 2–3 reviewed and built. Session 4 was the first time any of it ran in front of a learner. A real lesson was taught (`backend-engineering / async-event-loop`, resumed from its `.STATE.md` sidecar, artifact written, sidecar removed) and the engine was observed doing it, with observations logged continuously rather than recalled at the end. Full record in `sessions/session-4-notes.md`; 15 findings, ranked, in `pending-tasks.md`.
+Proposal 0006 went from an idea to nearly all of its steps built. `/primer` alone opens a front page. A lesson is a conversation beside a figure panel, saved before it is shown, resumable from any session or machine, and ends in a checked article. Six built-in figure kinds, plus custom ones built mid-lesson. Record: `sessions/session-5-notes.md`. Decisions: D-0034 to D-0039.
 
-**Validated:** the `!` injection notice (silent, as designed); M1's on-demand load table (read at the named points, with a note on which files are most tempting to skip and why); the research pass end to end (ledger asked first, sweep in a subagent, 20 verdicts recorded including 4 rejects, floor accreted from empty); `render`'s six checks and the `file://` handoff; state updates through the tooling rather than by hand; the examiner's separation, which produced a **better-argued verdict than the Primer's** and was applied over it.
-
-The research pass earned its keep concretely: a source cited in the pre-built lesson body (`www.uvicorn.org`) no longer resolves, the `--workers` claim was attributed to a page that never discusses `--workers`, and the flat GIL claim needed a build-conditional qualifier after PEP 779. Four corrections to material already marked verified six weeks earlier.
-
-**The three findings that matter most:**
-
-- **The faded-figure guarantee does not hold** (F-06). A blanked `timeline` span renders at true geometry in both channels, so position answers the prediction while the label shows `?` — and `render` reports `faded-reveal integrity: passed`, because that check verifies the reveal *text* is DOM-gated. 97 passing tests were consistent with a validated page that hands over the answer. → **D-0029**.
-- **The Deepen figure beat gets skipped entirely** (F-15). The learner raised this twice, unprompted: the staircase diagram arrived at evaluation time instead of while he was deriving it, and *"that was the whole point of adding the drawing tools."* The cause is not forgetfulness — the spec did not exist at the moment it was needed, because prose is faster than authoring a spec mid-conversation and reads as adequate. The visual layer's first live outing did not deliver its value despite working correctly. F-06 and F-15 compound: the beat that was skipped is also the beat that was broken.
-- **The evidence model has no defence against a client that completes the learner's turn** (F-07). Prompt-suggestion ghost text pre-filled a complete correct answer to a probe, so every probe that session is void as evidence. Two recorded remediations have now failed to land — the 2026-06-16 one was never written to any file, and this session's was written and had no effect. The calibration log asserted a fix that did not exist, which is worse than the unfixed bug.
+**No real lesson has been completed this way yet.** The page has been driven end to end only by scripts with placeholder text. Treat every claim about teaching quality as unproven.
 
 ## Next up
 
-1. **The figure subsystem — F-06, F-15, F-14, renderer parity.** Highest value: the faded beat is load-bearing pedagogy and it currently neither fires at the right time nor conceals what it should. Fix them together — F-15 alone produces a spoiled prediction beat instead of a missing one. Check `curve` and `quorum` for the same blanking hole. Give `ascii` a validation pass: it reaches the learner live and is the only channel with no gate.
-2. **F-07** — assert the ghost-text setting at session start instead of trusting a log entry, and make the calibration log unable to record an unverified fix as resolved.
-3. **F-01 / F-02 / F-13** — the Class A parser-vs-template items. All small, all mechanical.
-4. **F-03 / F-08** — the adoption-path items (`sources-import` backfill; a re-calibration beat on resume). Both break exactly once per existing instance, which is why tests never see them.
-5. **F-04 / F-05** — vocabulary and voice. The learner rejected two engine-authored phrasings within two turns, and `profile.md` attributes a word to him ("invariant") that he does not hold.
-6. **Sycophancy baseline** — still unrun, and Session 4 argues it can't come from live lessons: sycophancy went untested because the learner never pushed back on a correct claim.
+**1. Teach one real lesson** (step 5). The maintainer wants the core of *Coriolis: The Third Horizon* (not *The Great Dark*), as a player: dice pools, odds, praying, turn order, actions. Cover and zones come in a later lesson. Watch for:
 
-Unbuilt from Proposal 0003: **M2** (FSRS-6), **M3** (grounded prompt exemplars), **Wave D**. Known-open: the self-updater can't install itself (first adoption needs one manual `git pull`; belongs in the README).
+- Does the tutor read `browser.md` and choose figures unprompted? Session 4's worst finding was a visual layer that worked and was never used (F-15).
+- Does it stop often enough, and send a `plan` once agreed?
+- Does the wait loop hold? A session waits nine minutes at a time, and three waits end the turn.
+- Close the terminal mid-question, then resume on the other machine. **This is also the only macOS test there is:** CI has none, by choice.
+- Is the article worth rereading in ten to fifteen minutes? No script can tell.
+- Brave: `PRIMER_BROWSER=/path/to/brave python3 frontend/checks/run.py`.
+
+Fix what that shows before adding anything.
+
+**2. Show the maintainer the four newest figure kinds** (`boxes`, `map`, `fretboard`, `notation`). He approved the look of the odds and turn order figures, not these.
+
+**3. Then step 7b:** make the browser the default and retire the old graphics and full terminal lessons. Not before step 1 succeeds; it removes the working fallback.
+
+Older items, from Session 4 and earlier, are in `pending-tasks.md` and were not touched this session.
+
+## How this maintainer works
+
+- **Agree first, then build.** Discuss and ask before designing anything new; write requirements and plans once aligned. Small fixes he reports can go straight in.
+- He doesn't write JavaScript and is a visual learner. Show pictures or something to click, not code. Two or three options with a recommendation work well.
+- **Build tools, not lessons.** Use placeholder scenarios; don't spend tokens teaching something he isn't taking.
+- One pull request per step. He merges. Branch from fresh `main`: squash merges make stacked branches conflict.
+- Commit and push as you go.
+
+## Working on the page
+
+```bash
+cd frontend && npm ci && npm run check && npm run build     # commit the built files too; CI compares them
+python3 frontend/checks/run.py                              # needs: pip install playwright && playwright install chromium
+```
+
+Where things are: `frontend/README.md` (page, adding a figure kind), `tools/primer_lesson.py` (server and commands), `tools/primer_figures.py` (figure facts), `primer/browser.md` (what the tutor reads).
 
 ## Don't re-litigate
 
-`DECISIONS.md` D-0001…D-0029 are settled. Recent ones worth knowing before touching adjacent code: **D-0022** (progressive disclosure / on-demand load table), **D-0023/D-0024** (visual layer; specs not SVG; contracted explorables), **D-0025** (promotion writes to the learner's ledger, never to the public core's canon), **D-0027** (examiner never sees the proposed delta; disagreement holds rather than resolves), **D-0028** (third examiner outcome for magnitude divergence; `med` decays), **D-0029** (guarantees stated in prose get tests written from the prose). Touch them only with new evidence.
+`DECISIONS.md` is settled; touch it only with new evidence. For the browser work: the page attaches to the learner's own Claude Code session, not the Agent SDK (**D-0034**, because of sign-in rules); the record is written before anything is shown (**D-0034**); numbers live in Python, once (**D-0036**); custom figures run sealed and rely on site isolation (**D-0039**).
 
-**Class-level lessons that keep recurring** — read before adding machinery:
+**Class-level lessons that keep recurring:**
 
-- Session 3: 56 passing tests were consistent with six exploitable holes, because nothing adversarial was tested.
-- Session 4: 97 passing tests were consistent with a documented guarantee not being provided, because the tests were written from the code. Where one spec has two renderers, the unvalidated one drifts — and it's the one with the tighter feedback loop.
-- Session 4: a capability can be correct, documented, and never invoked, because the protocol describes it in a reference file instead of a numbered step and the cheaper alternative reads as adequate (F-15).
-- Both sessions: new machinery assumes a greenfield instance, and the gap only shows at adoption.
+- Tests written from the code agree with the code. Write them from the promise (D-0029). This session: a hidden answer was read out by the screen-reader label.
+- A capability can be correct, documented and never used, because the cheaper option reads as good enough (F-15).
+- Test the thing that should fail. Trying to break custom figures found that one hang stalled every later figure.
+- New machinery assumes a fresh instance; the gap shows at adoption.

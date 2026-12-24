@@ -42,6 +42,7 @@ The `primer/*` files are the **engine** — they ship with the public core. Only
 | `primer/visuals.md` | a lesson that will show a figure | choosing a diagram form |
 | `primer/diagramming.md` | authoring a figure spec | composing the figure or its blanked variant |
 | `primer/article.md` | a browser lesson has been recapped | writing its article |
+| `primer/custom-figures.md` | no built-in figure would teach the point, or a custom one is worth keeping or contributing | building, keeping or offering a custom figure |
 | `primer/browser.md` | `/primer` with no argument, the learner asks for the lesson in the browser, or picks up one that began there | starting the page, or sending it anything |
 
 Read only what the verb needs. `index` and `profile` need none of them.

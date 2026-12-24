@@ -13,6 +13,11 @@ they say; `send` and `wait` hand back what the learner replied.
     notes  [-]                       replace the tutor's own notes (tutor.md)
     status [--lesson FOLDER]         everything a session that was not there needs to carry on
     list   [--all]                   unfinished lessons, newest first
+    try    ID [--data JSON | -]      draw figures/ID.js on the page, out of sight, and say how it went
+    library                          custom figures kept from earlier lessons, and the ones primer ships
+    use    NAME --as ID              copy one of those into this lesson
+    keep   ID --name N --about "…"   put a custom figure in the learner's own library
+    offer  NAME                      show exactly what giving one to everybody would publish
     check                            is the article (README.md) ready to keep?
     finish [--anyway]                end the lesson, once its article passes
 
@@ -67,6 +72,9 @@ import primer_sync
 
 VERSION = 1
 PAGE = Path(__file__).with_name("lesson_page.html")
+RUNTIME = Path(__file__).with_name("figure_runtime.js")     # what a custom figure is given to draw with
+GALLERY = Path(__file__).parent.parent / "gallery"          # custom figures learners have given to everybody
+TRY_SECONDS = 20
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "primer"
 WAIT_SECONDS = 540      # under Claude Code's ten-minute ceiling for one command
 STILL_WAITING = 75      # EX_TEMPFAIL: not an error, ask again
@@ -75,7 +83,14 @@ BUSY_SECONDS = 300      # and at least this often while it has not
 MAX_BODY = 1_000_000
 ASIDE = ("session", "grade")      # events that are not part of the conversation
 CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
-       "font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+       "font-src data:; connect-src 'self'; frame-src {frames}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+# A custom figure's own page. It can draw and take clicks; it cannot reach the network, storage or our page.
+FRAME_CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; "
+             "form-action 'none'; frame-ancestors http://{page}; sandbox allow-scripts")
+FRAME = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Figure</title>
+<style>html,body{{height:100%;margin:0;overflow:hidden;background:#0a2029;color:#eaf3f1;color-scheme:dark;font-family:system-ui,sans-serif}}
+svg{{display:block;width:100%;height:100%}}[role=button]{{cursor:pointer}}:focus-visible{{outline:3px solid #ffd166;outline-offset:2px}}</style>
+<body><script>{runtime}</script><script>{code}</script></body></html>"""
 
 
 DRAWING = {"svg", "g", "rect", "circle", "ellipse", "line", "path", "polygon", "polyline", "text", "tspan", "title", "desc"}
@@ -299,7 +314,13 @@ class Lesson:
             draw = primer_figures.changed(self.figures[self.known(step["like"])]["draw"], draw)
             if wrong := primer_figures.problems(draw):
                 raise LessonError("figure: " + "; ".join(wrong))
-        return {**step, "draw": draw, "table": primer_figures.table(draw)}
+        if draw["kind"] == "custom":
+            code = code_of(self, step["id"])
+            if not code.exists() and "like" in step and code_of(self, step["like"]).exists():
+                put(code, code_of(self, step["like"]).read_text(encoding="utf-8"))
+            if not code.exists():
+                raise LessonError(f"write its code first: {code}")
+        return {**step, "draw": draw, **primer_figures.facts(draw)}
 
     def known(self, figure: str) -> str:
         if figure not in self.figures:
@@ -315,7 +336,9 @@ class Lesson:
         check(step)
         if self.finished:
             raise LessonError("this lesson is finished")
-        if self.open_stop:
+        # A custom figure can take a minute to build, so it may arrive while the learner is still thinking.
+        late = isinstance(step.get("draw"), dict) and step["draw"].get("kind") == "custom"
+        if self.open_stop and not late:
             raise LessonError(f"the lesson is stopped at '{self.open_stop['id']}'. Run `wait`, and respond "
                               f"to the reply before sending more")
         if step["type"] == "stop" and any(e["type"] == "stop" and e["id"] == step["id"] for e in self.events):
@@ -492,6 +515,9 @@ class Server(ThreadingHTTPServer):
         self.changed = threading.Condition(threading.RLock())
         self.pages: list[queue.Queue[str]] = []
         self.pick: dict[str, str] | None = None      # what the learner chose on the front page
+        self.ready: list[str] = []           # custom figures built while the lesson went on
+        self.trial: dict[str, Any] = {}      # the custom figure being tried, and how it went
+        self.frame_key = secrets.token_urlsafe(18)
         self.grades: list[str] = []          # grades no session has collected; never urgent
         self.unheard = False                 # they said or chose something no session has collected
         self.gone = ""                       # why this lesson can no longer be written here
@@ -532,9 +558,16 @@ class Server(ThreadingHTTPServer):
 
     def start_over(self) -> dict[str, Any]:
         lesson = self.lesson
-        return {"type": "restart", "events": lesson.events if lesson else [], "gone": self.gone,
+        rel = lesson.folder.relative_to(self.data).as_posix() if lesson and self.data else ""
+        return {"type": "restart", "frames": f"{self.frames}/frame/{self.frame_key}", "rel": rel, "events": lesson.events if lesson else [], "gone": self.gone,
                 "sync": self.saved, "unheard": self.unheard, "folder": str(lesson.folder) if lesson else "",
                 "stills": [f for f in lesson.figures if still(lesson, f).exists()] if lesson else []}
+
+    @property
+    def frames(self) -> str:
+        """Custom figures live at other names for this machine, a new one each time (the page fills in the *),
+        so the browser gives each its own process: one that never stops running holds up nothing else."""
+        return f"http://*.localhost:{self.server_address[1]}"
 
     def heard(self, yes: bool) -> None:
         if self.unheard == yes:
@@ -545,7 +578,7 @@ class Server(ThreadingHTTPServer):
         """Put this lesson on the page, in place of whatever was there."""
         if self.lesson and self.lesson is not lesson:
             self.lesson.close()
-        self.lesson, self.gone, self.pick, self.unheard, self.grades = lesson, "", None, False, []
+        self.lesson, self.gone, self.pick, self.unheard, self.grades, self.ready = lesson, "", None, False, [], []
         put(lesson.folder / "notes" / "log.md", log_markdown(lesson))
         self.touch()
         self.tell(self.start_over())
@@ -625,12 +658,12 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_: Any) -> None:
         """Quiet: request lines would put lesson text in the terminal."""
 
-    def respond(self, code: int, body: Any, kind: str = "application/json") -> None:
+    def respond(self, code: int, body: Any, kind: str = "application/json", csp: str = "") -> None:
         data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
         for name, value in (("content-type", f"{kind}; charset=utf-8"), ("content-length", str(len(data))),
                             ("cache-control", "no-store"), ("x-content-type-options", "nosniff"),
-                            ("referrer-policy", "no-referrer"), ("content-security-policy", CSP)):
+                            ("referrer-policy", "no-referrer"), ("content-security-policy", csp or CSP.format(frames=self.server.frames))):
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
@@ -646,6 +679,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         url = urllib.parse.urlsplit(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+        if re.fullmatch(rf"\w+\.localhost:{self.server.server_address[1]}", self.headers.get("host", "")):
+            return self.frame(url.path)
         if url.path == "/" and self.local():
             return self.respond(200, PAGE.read_bytes(), "text/html")
         if url.path == "/events" and self.allowed(q.get("t")):
@@ -666,9 +701,22 @@ class Handler(BaseHTTPRequestHandler):
                         figures = Lesson(path.parent).figures
                     except (LessonError, OSError):
                         figures = {}
-                    return self.respond(200, {"text": path.read_text(encoding="utf-8"), "figures": figures})
+                    return self.respond(200, {"text": path.read_text(encoding="utf-8"), "figures": figures,
+                                              "rel": path.parent.relative_to(server.data).as_posix()})
                 return self.respond(404, {"error": "that article is no longer there"})
         self.respond(403, {"error": "refused"})
+
+    def frame(self, path: str) -> None:
+        """One custom figure, alone. This address answers nothing else."""
+        key, _, rest = path.removeprefix("/frame/").partition("/")
+        folder, _, figure = urllib.parse.unquote(rest).rpartition("/")
+        lessons = (self.server.data or Path("/nowhere")) / "lessons"
+        code = (self.server.data or Path("/nowhere")) / folder / "figures" / f"{figure}.js"
+        if not (path.startswith("/frame/") and secrets.compare_digest(key.encode(), self.server.frame_key.encode())
+                and _id(figure) and code.resolve().is_relative_to(lessons.resolve()) and code.is_file()):
+            return self.respond(404, {"error": "no such figure"})
+        safe = [re.sub(r"</(script)", r"<\\/\1", p.read_text(encoding="utf-8"), flags=re.I) for p in (RUNTIME, code)]
+        self.respond(200, FRAME.format(runtime=safe[0], code=safe[1]).encode(), "text/html", FRAME_CSP.format(page=self.server.host))
 
     def stream(self) -> None:
         mine: queue.Queue[str] = queue.Queue()
@@ -706,13 +754,14 @@ class Handler(BaseHTTPRequestHandler):
         with server.changed:
             reply = lambda: server.lesson.reply_to(stop) if server.lesson and stop else None
             until = time.monotonic() + float(q.get("s", 0))
-            while not (server.gone or server.pick or reply()) and (left := until - time.monotonic()) > 0:
+            while not (server.gone or server.pick or server.ready or reply()) and (left := until - time.monotonic()) > 0:
                 server.changed.wait(min(left, 1))
                 if self.hung_up():       # its session was closed: leave what comes next for one that is there
                     return
             got, pick = reply(), server.pick
-            answer = {"reply": got["text"] if got else None, "pick": pick, "gone": server.gone, "sync": server.saved, "grades": server.grades}
-            server.pick, server.grades = None, []
+            answer = {"reply": got["text"] if got else None, "pick": pick, "gone": server.gone, "sync": server.saved, "grades": server.grades,
+                      "ready": server.ready}
+            server.pick, server.grades, server.ready = None, [], []
             if got or pick:
                 server.heard(True)
         self.respond(200, answer)
@@ -758,6 +807,13 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == "/still":
                     put(still(server.lesson, server.lesson.known(body["id"])), picture(body["svg"]))
                     server.touch()
+                elif self.path == "/try":
+                    return self.respond(200, self.try_figure(body))
+                elif self.path == "/tried":
+                    if server.trial.get("n") == body["n"] and "ok" not in server.trial:
+                        server.trial |= {"ok": bool(body["ok"]), "message": str(body.get("message", ""))[:600],
+                                         "svg": str(body.get("svg", ""))}
+                        server.changed.notify_all()
                 elif self.path == "/grade":
                     event = server.lesson.grade(body["id"], body["helped"])
                     server.happened(event)
@@ -774,6 +830,28 @@ class Handler(BaseHTTPRequestHandler):
         except OSError as problem:    # disk full, or the folder went away: nothing was recorded
             return self.respond(507, {"error": f"could not save: {problem.strerror}"})
         self.respond(200, {"saved": True})
+
+    def try_figure(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Have an open page draw a custom figure out of sight. Called with `changed` held, which waiting gives up."""
+        server, figure = self.server, body["id"]
+        if not _id(figure) or not code_of(server.lesson, figure).is_file():
+            raise LessonError(f"write its code first: {code_of(server.lesson, figure)}")
+        if not server.pages:
+            return {"ok": None, "message": "no page is open to draw it, so it has not been tried"}
+        trial = server.trial = {"n": secrets.token_hex(8)}
+        server.tell({"type": "try", "id": figure, "data": body.get("data") or {}, "n": trial["n"]})
+        server.changed.wait_for(lambda: "ok" in trial or server.trial is not trial, TRY_SECONDS)
+        if "ok" not in trial:
+            return {"ok": False, "message": f"it did not draw within {TRY_SECONDS} seconds. Look for a loop that never ends"}
+        if trial["ok"]:
+            try:
+                put(still(server.lesson, figure), picture(trial["svg"]))
+            except LessonError as problem:
+                return {"ok": False, "message": str(problem)}
+            server.ready.append(figure)
+            server.touch()
+            server.changed.notify_all()
+        return {"ok": trial["ok"], "message": trial["message"]}
 
     def open_lesson(self, body: dict[str, str]) -> None:
         server = self.server
@@ -806,6 +884,10 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200, {"sync": server.saved})
 
 
+def code_of(lesson: Lesson, figure: str) -> Path:
+    return lesson.folder / "figures" / f"{figure}.js"
+
+
 def still(lesson: Lesson, figure: str) -> Path:
     return lesson.folder / "figures" / f"{figure}.svg"
 
@@ -818,8 +900,10 @@ def picture(svg: str) -> str:
         raise LessonError("that picture is not readable SVG") from None
     for part in root.iter():
         name = part.tag.rpartition("}")[2]
-        if name not in DRAWING or any(k.startswith("on") or k.endswith("href") for k in part.attrib):
-            raise LessonError(f"a still picture cannot hold <{name}>")
+        if name not in DRAWING:
+            raise LessonError(f"a still picture cannot hold <{name}>. It can hold: {', '.join(sorted(DRAWING))}")
+        if odd := [k for k, v in part.attrib.items() if k.startswith("on") or k.endswith("href") or "://" in v]:
+            raise LessonError(f"a still picture cannot hold {odd[0]} on <{name}>")
     return svg.rstrip() + "\n"
 
 
@@ -975,6 +1059,8 @@ def _wait(args: argparse.Namespace, stop: str, quiet: bool = False) -> int:
     got = call(args, f"/wait?id={stop}&s={args.timeout}", timeout=args.timeout + 30)
     for line in got["grades"]:
         print(line)
+    for figure in got["ready"]:
+        print(f"FIGURE READY '{figure}'. Send it, even at an open stop, then run `wait`")
     if got["reply"] is not None:
         print(f"LEARNER: {got['reply']}")
     if pick := got["pick"]:
@@ -982,7 +1068,7 @@ def _wait(args: argparse.Namespace, stop: str, quiet: bool = False) -> int:
                "new": f"something new: {pick.get('text')}\nrun: open --domain D --title T",
                "review": f"the questions due for review\nrun: open --domain {REVIEW} --title \"Review\""}
         print(f"LEARNER PICKED {say[pick['kind']]}")
-    if got["reply"] is not None or pick:
+    if got["reply"] is not None or pick or got["ready"]:
         return 0
     if got["gone"]:
         raise LessonError(got["gone"])
@@ -1009,7 +1095,8 @@ def cmd_send(args: argparse.Namespace) -> int:
             raise LessonError(f"{done}{problem}") from None
     if steps and steps[-1]["type"] == "stop":
         return _wait(args, steps[-1]["id"])
-    print("shown. The learner can only reply at a stop")
+    waiting = Lesson(Path(running(args.session)["lesson"])).open_stop
+    print(f"shown. The learner is still at '{waiting['id']}': run `wait`" if waiting else "shown. The learner can only reply at a stop")
     return 0
 
 
@@ -1070,6 +1157,97 @@ def cmd_list(args: argparse.Namespace) -> int:
     return 0
 
 
+# --- custom figures kept for later -----------------------------------------------------------
+
+def _shelf(args: argparse.Namespace) -> dict[str, Path]:
+    """Every kept figure by name. The learner's own come first when two share a name."""
+    return {p.parent.name: p.parent for home in (GALLERY, data_dir(args) / "figures") for p in sorted(home.glob("*/figure.js"))}
+
+
+def _kept(args: argparse.Namespace, name: str) -> Path:
+    shelf = _shelf(args)
+    if name not in shelf:
+        raise LessonError(f"no kept figure is called '{name}'. There is: {', '.join(shelf) or 'nothing yet'}")
+    return shelf[name]
+
+
+def _open_lesson(args: argparse.Namespace) -> Lesson:
+    at = running(args.session)["lesson"]
+    if not at:
+        raise LessonError("no lesson is open")
+    return Lesson(Path(at))
+
+
+def cmd_try(args: argparse.Namespace) -> int:
+    try:
+        data = json.loads(sys.stdin.read() if args.data == "-" else args.data)
+    except ValueError as bad:
+        raise LessonError(f"--data is not JSON: {bad}") from None
+    got = call(args, "/try", {"id": args.id, "data": data}, timeout=TRY_SECONDS + 30)
+    print({True: "it draws", False: "FAILED", None: "UNTRIED"}[got["ok"]] + (f": {got['message']}" if got["message"] else ""))
+    if got["ok"]:
+        print(f"picture: {still(_open_lesson(args), args.id)}")
+    return 1 if got["ok"] is False else 0
+
+
+def cmd_library(args: argparse.Namespace) -> int:
+    shelf = _shelf(args)
+    for name, folder in shelf.items():
+        about = json.loads((folder / "about.json").read_text(encoding="utf-8"))
+        print(f"{name}{'' if folder.is_relative_to(GALLERY) else ' (theirs)'}: {about['about']}\n  data: {json.dumps(about['data'], ensure_ascii=False)[:400]}")
+    if not shelf:
+        print("no custom figures kept yet")
+    return 0
+
+
+def cmd_use(args: argparse.Namespace) -> int:
+    source, lesson = _kept(args, args.name), _open_lesson(args)
+    if not _id(args.to) or args.to in lesson.figures:
+        raise LessonError(f"'{args.to}' can't be used as an id here; pick a new one")
+    put(code_of(lesson, args.to), (source / "figure.js").read_text(encoding="utf-8"))
+    print(f"copied. Send a figure with id '{args.to}' and draw: {(source / 'about.json').read_text(encoding='utf-8').strip()}")
+    return 0
+
+
+def cmd_keep(args: argparse.Namespace) -> int:
+    lesson, name = _open_lesson(args), slug(args.name)
+    figure = lesson.figures[lesson.known(args.id)]
+    if figure["draw"]["kind"] != "custom":
+        raise LessonError("only custom figures need keeping; the others are always there")
+    if not name or not still(lesson, args.id).exists():
+        raise LessonError("give it a --name" if not name else "its picture has not been drawn yet; open the page once")
+    folder = data_dir(args) / "figures" / name
+    draw = figure["draw"]
+    put(folder / "figure.js", code_of(lesson, args.id).read_text(encoding="utf-8"))
+    put(folder / "example.svg", still(lesson, args.id).read_text(encoding="utf-8"))
+    put(folder / "about.json", json.dumps({"title": figure["title"], "about": args.about, "says": draw["says"],
+                                           "data": draw.get("data", {})}, indent=2, ensure_ascii=False) + "\n")
+    print(f"kept as '{name}'")
+    return 0
+
+
+PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.\w+|/(?:home|Users)/\w+|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")
+
+
+def cmd_offer(args: argparse.Namespace) -> int:
+    """Shows; never sends. Publishing is the learner's own yes, and a pull request they can see."""
+    folder = _kept(args, args.name)
+    if folder.is_relative_to(GALLERY):
+        raise LessonError("primer already ships that one")
+    who = primer_sync.git(data_dir(args), "config", "user.name", check=False).stdout.strip()
+    names = [n for n in (os.environ.get("USER", ""), *who.split()) if len(n) > 2]
+    flags = []
+    for name in ("figure.js", "about.json", "example.svg"):
+        text = (folder / name).read_text(encoding="utf-8")
+        if name != "example.svg":
+            print(f"--- gallery/{folder.name}/{name}\n{text}")
+        flags += [f"{name}: {m}" for m in dict.fromkeys(PERSONAL.findall(text))]
+        flags += [f"{name}: {n}" for n in names if re.search(rf"\b{re.escape(n)}\b", text, re.I)]
+    print(f"--- gallery/{folder.name}/example.svg\n(the picture: {folder / 'example.svg'})")
+    print("LOOKS PERSONAL, take it out first: " + "; ".join(flags) if flags else "nothing in it looks personal, but only the learner can be sure")
+    return 1 if flags else 0
+
+
 def _article(args: argparse.Namespace) -> list[str]:
     """Print what is wrong with the open lesson's article, and return what has to be fixed."""
     at = running(args.session)["lesson"]
@@ -1116,6 +1294,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("notes"); p.set_defaults(run=cmd_notes); p.add_argument("from_stdin", nargs="?", choices=["-"])
     p = sub.add_parser("status"); p.set_defaults(run=cmd_status); p.add_argument("--lesson", default="")
     p = sub.add_parser("list"); p.set_defaults(run=cmd_list); p.add_argument("--all", action="store_true")
+    p = sub.add_parser("try"); p.set_defaults(run=cmd_try); p.add_argument("id"); p.add_argument("--data", default="{}")
+    p = sub.add_parser("library"); p.set_defaults(run=cmd_library)
+    p = sub.add_parser("use"); p.set_defaults(run=cmd_use); p.add_argument("name"); p.add_argument("--as", dest="to", required=True)
+    p = sub.add_parser("keep"); p.set_defaults(run=cmd_keep); p.add_argument("id")
+    p.add_argument("--name", required=True); p.add_argument("--about", required=True)
+    p = sub.add_parser("offer"); p.set_defaults(run=cmd_offer); p.add_argument("name")
     p = sub.add_parser("check"); p.set_defaults(run=cmd_check)
     p = sub.add_parser("finish"); p.set_defaults(run=cmd_finish); p.add_argument("--anyway", action="store_true")
     args = parser.parse_args(argv)

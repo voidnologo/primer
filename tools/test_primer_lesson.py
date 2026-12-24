@@ -160,7 +160,8 @@ class TestFigures(Case):
         ns = 'xmlns="http://www.w3.org/2000/svg"'
         self.assertTrue(pl.picture(f"<svg {ns}><rect width='1'/></svg>").endswith("\n"))
         for bad in (f"<svg {ns}><script>x</script></svg>", f"<svg {ns}><rect onclick='x'/></svg>",
-                    f"<svg {ns} xmlns:x='http://www.w3.org/1999/xlink'><g x:href='http://a.test'/></svg>", "<svg"):
+                    f"<svg {ns} xmlns:x='http://www.w3.org/1999/xlink'><g x:href='http://a.test'/></svg>",
+                    f"<svg {ns}><rect fill='url(http://a.test/x)'/></svg>", f"<svg {ns}><foreignObject/></svg>", "<svg"):
             with self.assertRaises(pl.LessonError):
                 pl.picture(bad)
 
@@ -500,6 +501,74 @@ class TestRunning(Case):
         heard = self.later("wait")
         self.ask("/reply", {"id": "s1", "text": "hm"})
         self.assertEqual(heard().stdout, "LEARNER marked figure 'odds' not helpful\nLEARNER: hm\n")
+
+    def test_a_custom_figure_arrives_while_the_learner_is_thinking(self):
+        self.begin()
+        self.tool("send", json.dumps(STOP), "--timeout", "0")
+        custom = {"type": "figure", "id": "gears", "title": "Gears", "draw": {"kind": "custom", "says": "Two gears", "data": {"a": 1}}}
+        self.assertIn("write its code first", self.tool("send", json.dumps(custom)).stderr)
+        art = Path(self.folder) / "figures"
+        art.mkdir()
+        (art / "gears.js").write_text("Primer.figure(() => null) // </script>")
+        self.assertIn("UNTRIED", self.tool("try", "gears").stdout)
+        self.assertIn("still at 's1'", self.tool("send", json.dumps(custom)).stdout)
+        self.assertIn("is stopped at 's1'", self.tool("send", json.dumps(ODDS)).stderr)
+        again = {**custom, "id": "gears-2", "like": "gears", "draw": {"data": {"a": 2}}}
+        self.assertIn("is stopped", self.tool("send", json.dumps(again)).stderr)         # only a finished custom figure may cut in
+
+    def test_a_custom_figure_is_served_alone_and_sealed(self):
+        self.begin()
+        art = Path(self.folder) / "figures"
+        art.mkdir()
+        (art / "gears.js").write_text("Primer.figure(() => 'my code </script>')")
+        (self.data / "learner").mkdir(exist_ok=True)
+        (self.data / "learner" / "secret.js").write_text("secret")
+        c = http.client.HTTPConnection(self.host, timeout=10)
+        c.request("GET", f"/events?t={self.token}")
+        begun = json.loads(c.getresponse().readline().decode().removeprefix("data: "))
+        c.close()
+        path = begun["frames"].split("/", 3)[3]
+        there = f"f1.localhost:{self.host.split(':')[1]}"
+
+        def frame(path, host=there):
+            c = http.client.HTTPConnection(self.host, timeout=10)
+            c.request("GET", path, headers={"host": host})
+            got = c.getresponse()
+            out = got.status, got.getheader("content-security-policy"), got.read().decode()
+            c.close()
+            return out
+        status, policy, body = frame(f"/{path}/{begun['rel']}/gears")
+        self.assertEqual(status, 200)
+        for rule in ("default-src 'none'", "sandbox allow-scripts", f"frame-ancestors http://{self.host}"):
+            self.assertIn(rule, policy)
+        self.assertNotIn("connect-src", policy)
+        self.assertIn("my code <\\/script>", body)
+        self.assertNotIn(self.token, body)
+        for bad in ("/", "/front", f"/frame/wrong/{begun['rel']}/gears", f"/{path}/{begun['rel']}/nope",
+                    f"/{path}/learner/../learner/secret", f"/{path}/{begun['rel']}/..%2f..%2f..%2f..%2flearner%2fsecret"):
+            self.assertEqual(frame(bad)[0], 404, bad)
+        self.assertEqual(frame(f"/{path}/{begun['rel']}/gears", self.host)[0], 403)
+
+    def test_keeping_using_and_offering_a_custom_figure(self):
+        self.begin()
+        art = Path(self.folder) / "figures"
+        art.mkdir()
+        (art / "gears.js").write_text("// two gears\n")
+        self.tool("send", json.dumps({"type": "figure", "id": "gears", "title": "Gears",
+                                      "draw": {"kind": "custom", "says": "Two gears", "data": {"teeth": [24, 12]}}}))
+        keep = ("keep", "gears", "--name", "Gear ratio", "--about", "How fast each turns")
+        self.assertIn("picture has not been drawn", self.tool(*keep).stderr)
+        (art / "gears.svg").write_text("<svg/>")
+        self.assertIn("gear-ratio", self.tool(*keep).stdout)
+        self.assertIn("How fast each turns", self.tool("library").stdout)
+        self.assertEqual(self.tool("use", "gear-ratio", "--as", "gears-2").returncode, 0)
+        self.assertEqual((art / "gears-2.js").read_text(), "// two gears\n")
+        self.assertIn("nothing in it looks personal", self.tool("offer", "gear-ratio").stdout)
+        about = self.data / "figures" / "gear-ratio" / "about.json"
+        about.write_text(about.read_text().replace("How fast", "me@example.com asked how fast"))
+        got = self.tool("offer", "gear-ratio")
+        self.assertEqual(got.returncode, 1)
+        self.assertIn("LOOKS PERSONAL, take it out first: about.json: me@example.com", got.stdout)
 
     def test_only_our_page_may_reply(self):
         self.begin()

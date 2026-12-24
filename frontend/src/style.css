@@ -105,6 +105,8 @@ textarea:focus-visible { outline: 0; }
 .drawn > svg { overflow: visible; flex: 1 1 300px; min-height: 300px; width: 100%; margin-top: 18px; }
 .drawn > svg text { font-family: 'Atkinson Hyperlegible Next Variable', sans-serif; }
 .drawn > svg text[font-weight='700'] { font-family: var(--head); }
+.sealed { display: block; flex: 0 1 auto; min-height: 0; width: 100%; margin-top: 18px; border: 0; background: var(--table); color-scheme: dark; }
+.broken { margin-top: 24px; padding: 24px; border: 2px dashed var(--line); border-radius: 20px; }
 .press { cursor: pointer; }
 .press:focus-visible { outline-offset: 1px; border-radius: 8px; }
 .press:hover rect { filter: brightness(1.12); }
