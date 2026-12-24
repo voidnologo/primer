@@ -107,12 +107,18 @@ type Message =
   | { type: 'heard'; yes: boolean }
   | { type: 'trouble'; text: string }
 
+/**
+ * `retrying`: just dropped. `stopped`: nothing answers. `blocked`: Primer answers, but the live connection
+ * keeps failing. `refused`: this address has an old or missing key, so trying again cannot help.
+ */
+export type Link = 'connecting' | 'on' | 'retrying' | 'stopped' | 'blocked' | 'refused'
+
 export type State = {
   /** Where custom figures are served from, and which lesson folder is open. */
   frames: string
   rel: string
   trying?: { id: string; data: object; n: string }
-  link: 'connecting' | 'on' | 'lost'
+  link: Link
   events: Event[]
   /** Why this lesson can no longer be written here, or empty. */
   gone: string
@@ -169,6 +175,17 @@ function next(s: State, m: Message): State {
   }
 }
 
+/** A failed EventSource gives no reason, so ask the server something small and see what comes back. */
+async function why(tries: number): Promise<Link> {
+  try {
+    const got = await fetch('/draft?id=', { headers: { 'x-primer-token': token }, signal: AbortSignal.timeout(5000) })
+    if (got.status === 403) return 'refused'
+    return tries < 2 ? 'retrying' : 'blocked'
+  } catch {
+    return tries < 1 ? 'retrying' : 'stopped'
+  }
+}
+
 export function useLesson(): State {
   const [state, set] = useState<State>({
     link: 'connecting',
@@ -183,10 +200,35 @@ export function useLesson(): State {
     trouble: '',
   })
   useEffect(() => {
-    const source = new EventSource('/events?t=' + encodeURIComponent(token))
-    source.onmessage = (m) => set((s) => next(s, JSON.parse(m.data)))
-    source.onerror = () => set((s) => ({ ...s, link: 'lost' }))
-    return () => source.close()
+    let source: EventSource
+    let timer: ReturnType<typeof setTimeout>
+    let tries = 0
+    let left = false
+    // The browser gives up for good after some failures, so the page does its own retrying.
+    const open = () => {
+      source = new EventSource('/events?t=' + encodeURIComponent(token))
+      timer = setTimeout(failed, 10_000)
+      source.onmessage = (m) => {
+        clearTimeout(timer)
+        tries = 0
+        set((s) => next(s, JSON.parse(m.data)))
+      }
+      source.onerror = failed
+    }
+    const failed = async () => {
+      source.close()
+      clearTimeout(timer)
+      const link = await why(tries)
+      if (left) return
+      set((s) => ({ ...s, link }))
+      if (link !== 'refused') timer = setTimeout(open, Math.min(1000 * 2 ** tries++, 10_000))
+    }
+    open()
+    return () => {
+      left = true
+      clearTimeout(timer)
+      source.close()
+    }
   }, [])
   return state
 }

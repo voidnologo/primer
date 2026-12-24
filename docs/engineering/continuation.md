@@ -4,7 +4,7 @@
 
 **Project:** primer — adaptive Primer-style learning system. Class/instance: public core (engine) + private per-user data repo (profile + lessons).
 
-**Engine:** v0.10.0. Nine Python test suites under `tools/`, six browser checks under `frontend/checks/`, all green.
+**Engine:** v0.10.1. Nine Python test suites under `tools/`, seven browser checks under `frontend/checks/`, all green.
 
 ## Last session (5) — lessons moved to the browser
 

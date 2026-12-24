@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Front, Reader } from './Front'
 import { Lesson, Path } from './Lesson'
-import { useLesson } from './link'
+import { useLesson, type Link } from './link'
 import { look } from './figures'
 import { wear } from './figures/ink'
 import { ask } from './link'
@@ -38,6 +38,13 @@ function Look({ changed }: { changed: () => void }) {
   )
 }
 
+const trouble: Partial<Record<Link, string>> = {
+  retrying: 'Connection dropped. Reconnecting…',
+  stopped: 'Can’t reach Primer. Anything you sent is saved. In the terminal, run /primer resume for a new link.',
+  blocked: 'Primer is running, but this browser keeps dropping the connection. Still trying. If it doesn’t clear, turn off ad blocking for this page.',
+  refused: 'This link is out of date. Open the newest one from the terminal.',
+}
+
 function Page() {
   const [, redraw] = useState(0)
   const state = useLesson()
@@ -47,6 +54,7 @@ function Page() {
     setHome(false)
     read('')
   }, [state.folder])
+  const problem = trouble[state.link]
   const first = state.events[0]
   const title = first?.type === 'lesson' ? first.title : ''
   const inLesson = !!title && !home && !reading
@@ -66,12 +74,12 @@ function Page() {
             Back to {title}
           </button>
         )}
-        <p className={state.link === 'lost' || !state.sync.ok ? 'saved bad' : 'saved'} role="status">
-          {state.link === 'lost' ? 'Disconnected. Your lesson is saved. Run /primer resume.' : state.sync.text}
+        <p className={problem || !state.sync.ok ? 'saved bad' : 'saved'} role="status">
+          {problem ?? (state.frames && state.sync.text)}
         </p>
         <Look changed={() => redraw((n) => n + 1)} />
       </header>
-      {state.link === 'connecting' ? null : reading ? (
+      {!state.frames ? null : reading ? (
         <Reader path={reading} frames={state.frames} close={() => (setHome(true), read(''))} />
       ) : inLesson ? (
         <Lesson key={state.folder} state={state} home={() => setHome(true)} read={read} />
