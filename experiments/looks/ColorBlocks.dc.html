@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Primer lesson, Color blocks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#1F3FD0}a:hover{color:#142C99}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:4px solid #F2542D;outline-offset:2px}
+textarea::placeholder{color:#5A5F73}
+.die{transition:transform .25s}
+.bar{transition:background-color .2s}
+@media (prefers-reduced-motion:reduce){.die,.bar{transition:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; background: #FFFFFF; color: #12183A; font-family: Archivo, system-ui, sans-serif; font-size: 19px; line-height: 1.5">
+  <section aria-label="Figure" style="flex: 1.25 1 560px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 40px 44px 32px; background: #1F3FD0; color: #FFFFFF">
+    <h2 style="margin: 0; max-width: 640px; font-weight: 800; font-stretch: 118%; font-size: 46px; line-height: 1.05; letter-spacing: -0.01em">Lose two dice, keep most of your chance</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px" role="img" aria-label="{{ summary }}">
+      <sc-for list="{{ dice }}" as="d" hint-placeholder-count="6">
+        <div class="die" style="position: relative; width: 98px; height: 98px; box-sizing: border-box; background: {{ d.bg }}; border: 3px {{ d.line }}; transform: {{ d.turn }}">
+          <sc-for list="{{ d.pips }}" as="p" hint-placeholder-count="3">
+            <span style="position: absolute; left: {{ p.x }}; top: {{ p.y }}; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: {{ d.ink }}"></span>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <div>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px; margin-bottom: 20px">
+        <span style="font-weight: 800; font-stretch: 125%; font-size: 104px; line-height: .82; letter-spacing: -0.03em">{{ chance }}</span>
+        <span style="font-size: 20px; line-height: 1.3">chance of at least one six<br>with {{ count }}</span>
+      </div>
+      <div role="group" aria-label="Choose how many dice you roll" style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; align-items: end; border-bottom: 3px solid #FFFFFF">
+        <sc-for list="{{ bars }}" as="b" hint-placeholder-count="8">
+          <button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" aria-label="{{ b.label }}" style="display: flex; flex-direction: column; justify-content: flex-end; height: 220px; padding: 0; border: 0; background: transparent">
+            <span class="bar" style="display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; height: {{ b.h }}; padding: 6px 10px; background: {{ b.fill }}; color: {{ b.text }}; text-align: left; font-weight: 700; font-size: 18px; line-height: 1.1"><span>{{ b.pct }}</span></span>
+          </button>
+        </sc-for>
+      </div>
+      <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); padding-top: 6px; font-weight: 600; font-size: 18px"><span style="padding-left: 10px">1</span><span style="padding-left: 10px">2</span><span style="padding-left: 10px">3</span><span style="padding-left: 10px">4</span><span style="padding-left: 10px">5</span><span style="padding-left: 10px">6</span><span style="padding-left: 10px">7</span><span style="padding-left: 10px">8</span></div>
+      <p style="margin: 4px 0 0 10px; font-size: 16px">Dice you roll. Pick a bar to try another number.</p>
+    </div>
+  </section>
+
+  <main style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 24px 36px 14px">
+      <h1 style="margin: 0; font-weight: 800; font-stretch: 112%; font-size: 22px">Coriolis combat</h1>
+      <span style="font-size: 16px; color: #4A5070">Saved just now</span>
+    </header>
+    <div style="padding: 0 36px">
+      <div role="img" aria-label="Step 2 of 5: your odds" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px">
+        <span style="height: 10px; background: #1F3FD0"></span><span style="height: 10px; background: #F2542D"></span><span style="height: 10px; background: #DDE1F0"></span><span style="height: 10px; background: #DDE1F0"></span><span style="height: 10px; background: #DDE1F0"></span>
+      </div>
+      <p style="margin: 8px 0 0; font-size: 16px; color: #4A5070"><strong style="color: #12183A">Your odds</strong>, then cover, zones and turn order</p>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 24px 36px 26px">
+      <p style="margin: 0">Every die you roll has a one in six chance of a six. Six dice give you a 67% chance of at least one.</p>
+      <p style="margin: 0; font-weight: 700">You rush the shot and lose two dice. What happens to your chance?</p>
+      <p style="margin: 0; align-self: flex-end; max-width: 82%; padding: 12px 18px; background: #E6EAFB; color: #12183A">I lose a third of the dice, so a third of the chance? About 45%.</p>
+      <p style="margin: 0">Good instinct, but it falls less than that, to <strong>52%</strong>. The first few dice do most of the work, so losing the last two hurts less than you’d expect.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 18px; padding: 28px 36px 28px; background: #FFD23F">
+      <h2 style="margin: 0; font-weight: 800; font-stretch: 108%; font-size: 27px; line-height: 1.18">Now you have eight dice and lose two. Is that better or worse than losing two from six?</h2>
+      <form style="display: flex; align-items: stretch; border: 3px solid #12183A; background: #FFFFFF">
+        <textarea aria-label="Your reply" rows="2" placeholder="Type your answer" style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px 14px; border: 0; resize: none; background: transparent; color: #12183A; font: inherit"></textarea>
+        <button type="button" style="padding: 0 28px; border: 0; background: #12183A; color: #FFFFFF; font-weight: 700">Send</button>
+      </form>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px 26px">
+        <button type="button" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #12183A; font-weight: 600; font-size: 17px; text-decoration: underline; text-underline-offset: 4px">Explain it another way</button>
+        <button type="button" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #12183A; font-weight: 600; font-size: 17px; text-decoration: underline; text-underline-offset: 4px">Take a side path</button>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { n: 4 }; }
+  renderVals() {
+    const n = this.state.n, faces = [6, 3, 1, 5, 2, 4, 3, 5], L = '25%', M = '50%', R = '75%';
+    const at = { 1: [[M, M]], 2: [[L, L], [R, R]], 3: [[L, L], [M, M], [R, R]], 4: [[L, L], [R, L], [L, R], [R, R]], 5: [[L, L], [R, L], [M, M], [L, R], [R, R]], 6: [[L, L], [R, L], [L, M], [R, M], [L, R], [R, R]] };
+    const odds = (k) => Math.round(100 * (1 - Math.pow(5 / 6, k)));
+    const dice = faces.slice(0, Math.max(6, n)).map((f, i) => {
+      const on = i < n, six = on && f === 6;
+      return { pips: at[f].map(([x, y]) => ({ x, y })), turn: on ? 'none' : 'translateY(10px)', bg: six ? '#FFD23F' : on ? '#FFFFFF' : 'transparent', line: on ? 'solid transparent' : 'solid #7F93EA', ink: on ? '#12183A' : '#7F93EA' };
+    });
+    const bars = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ n: k, pct: odds(k) + '%', h: Math.round(odds(k) * 2.7) + 'px', on: k === n, label: k + (k === 1 ? ' die, ' : ' dice, ') + odds(k) + '% chance', fill: k === n ? '#FFD23F' : k === 6 ? '#FFFFFF' : k % 2 ? '#3A59E0' : '#3150D8', text: k === n || k === 6 ? '#12183A' : '#FFFFFF', pick: () => this.setState({ n: k }) }));
+    const count = n + (n === 1 ? ' die' : ' dice');
+    return { dice, bars, count, chance: odds(n) + '%', summary: count + ' on the table, one showing a six' };
+  }
+}
+</script>
+</body>
+</html>
