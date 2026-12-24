@@ -247,6 +247,12 @@ class TestTwoMachines(Case):
         self.assertEqual(server.saved["text"], "Saved and synced")
 
 
+class TestStarting(Case):
+    def test_the_page_starts_without_looking_up_this_machines_name(self):
+        with mock.patch("socket.getfqdn", side_effect=AssertionError("slow on macOS")):
+            self.server(self.lesson(self.root))
+
+
 class TestRunning(Case):
     """The real program over real HTTP, killed the way a dead battery kills it."""
 

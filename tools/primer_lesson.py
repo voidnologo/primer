@@ -39,6 +39,7 @@ import re
 import secrets
 import shlex
 import signal
+import socketserver
 import sys
 import threading
 import time
@@ -367,6 +368,11 @@ class Server(ThreadingHTTPServer):
         self.saved = {"type": "sync", "ok": True, "text": "Saved on this machine"}
         self.dirty_since = self.touched = time.monotonic()
         self.dirty, self.stopping = True, threading.Event()
+
+    def server_bind(self) -> None:
+        """Skip the standard library's reverse name lookup, which can stall for many seconds on macOS."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     # Call these with `changed` held.
 
