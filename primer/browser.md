@@ -70,8 +70,12 @@ A figure fills the big panel until the next figure or sum. The title makes its p
 |---|---|---|
 | `dice-odds` | Chance of enough hits in a dice pool, before and after a second try | pick a number of dice, switch the second try on and off |
 | `turn-order` | Who acts when, and what each spends their action points on | step through the turns |
+| `boxes` | Things and what passes between them: systems, processes, causes, parts of anything | step along a `trace` |
+| `map` | Rooms, zones, cover, people, and what one of them can see | move that person and watch the lines change |
+| `fretboard` | Notes, scales and chord shapes on any strings | pick any place to see its note, or hunt for hidden ones with `find` |
+| `notation` | A few bars of one line of music, as staff, tab or both, with names and counts | step through the notes |
 
-Every field is described at the top of `tools/primer_figures.py`. Read it before your first figure. A wrong field is refused by name.
+`boxes` is also the drawing kit: reach for it when you want a quick labelled diagram. Every field is described at the top of `tools/primer_figures.py`. Read it before your first figure. A wrong field is refused by name.
 
 - **Take your numbers from what `send` prints,** such as `4 dice: First roll 52%, Try again 77%`. The figure is worked out from the same place, so your words will match it.
 - **Ask before you show.** `hide` keeps the answer as "?", and `reveal` uncovers it once they have guessed.

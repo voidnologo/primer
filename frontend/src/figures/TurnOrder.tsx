@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Figure, Turns } from '../link'
-import { Die, Press, WIDE, fit, ink } from './ink'
+import { Die, Step, WIDE, fit, ink } from './ink'
 
 const ROW = 78
 const BLOCKS = 340
@@ -83,12 +83,7 @@ export function TurnOrder({ fig, still, open }: { fig: Figure; still: boolean; o
         </text>
       )}
       {!still && (
-        <Press name={last ? 'Back to the start' : 'Next turn'} act={() => setNow(last ? 0 : now + 1)}>
-          <rect x={WIDE - 172} y={y + 14} width={172} height={46} rx={16} fill={ink.yours} />
-          <text x={WIDE - 86} y={y + 43} textAnchor="middle" fontSize={18} fontWeight={600} fill={ink.table}>
-            {last ? 'Back to the start' : 'Next turn'}
-          </text>
-        </Press>
+        <Step y={y + 14} name={last ? 'Back to the start' : 'Next turn'} act={() => setNow(last ? 0 : now + 1)} />
       )}
     </svg>
   )

@@ -64,3 +64,15 @@ export function Die(p: { x: number; y: number; size: number; face: number | stri
     </g>
   )
 }
+
+/** The one button most figures have, at the right edge. */
+export function Step({ y, name, act }: { y: number; name: string; act: () => void }) {
+  return (
+    <Press name={name} act={act}>
+      <rect x={WIDE - 172} y={y} width={172} height={46} rx={16} fill={ink.yours} />
+      <text x={WIDE - 86} y={y + 29} textAnchor="middle" fontSize={18} fontWeight={600} fill={ink.table}>
+        {name}
+      </text>
+    </Press>
+  )
+}

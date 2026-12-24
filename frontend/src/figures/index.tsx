@@ -2,7 +2,11 @@ import { useEffect, useRef, type ComponentType } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { ask, type Figure } from '../link'
+import { Boxes } from './Boxes'
 import { DiceOdds } from './DiceOdds'
+import { Fretboard } from './Fretboard'
+import { Map } from './Map'
+import { Notation } from './Notation'
 import { TurnOrder } from './TurnOrder'
 import { WIDE, ink, reach } from './ink'
 
@@ -10,6 +14,10 @@ import { WIDE, ink, reach } from './ink'
 const library: Record<string, ComponentType<{ fig: Figure; still: boolean; open: boolean }>> = {
   'dice-odds': DiceOdds,
   'turn-order': TurnOrder,
+  boxes: Boxes,
+  map: Map,
+  fretboard: Fretboard,
+  notation: Notation,
 }
 
 export function Drawing({ fig, open }: { fig: Figure; open: boolean }) {

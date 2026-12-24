@@ -23,15 +23,49 @@ export type Turns = {
   die?: number
   hide?: string[]
 }
-/** `table` holds the figure's numbers, worked out by the server: the page never calculates its own. */
+export type Boxes = {
+  kind: 'boxes'
+  rows: { id: string; label: string; note?: string; tone?: 'plain' | 'now' | 'good' | 'bad' }[][]
+  arrows: { from: string; to: string; label?: string; dashed?: boolean }[]
+  trace?: string[]
+  hide?: string[]
+}
+export type Place = { name: string; side: 0 | 1; at: [number, number] }
+export type MapDraw = {
+  kind: 'map'
+  grid: string[]
+  people: Place[]
+  sides?: Pair
+  zones?: { name: string; box: [number, number, number, number] }[]
+  sight?: string
+  hide?: string[]
+}
+export type Fretboard = {
+  kind: 'fretboard'
+  notes: { string: number; fret: number; label?: string; tone?: 'root' | 'note' | 'other' }[]
+  strings?: string[]
+  frets?: [number, number]
+  find?: string
+}
+export type Notation = {
+  kind: 'notation'
+  strings?: string[]
+  time?: [number, number]
+  clef?: 'bass' | 'treble'
+  show?: 'staff' | 'tab' | 'both'
+  hide?: number[]
+}
+/** `table` holds the figure's numbers, worked out by the server: the page never works out its own. */
 export type Figure = {
   type: 'figure'
   id: string
   title: string
   caption?: string
   like?: string
-  draw: Odds | Turns
+  draw: Odds | Turns | Boxes | MapDraw | Fretboard | Notation
   table: (string | number)[][]
+  /** Whatever else the server worked out for this kind of figure. */
+  extra?: unknown
 }
 export type Event = { at?: string } & (
   | { type: 'lesson'; title: string; domain: string }

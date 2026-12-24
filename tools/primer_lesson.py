@@ -299,7 +299,7 @@ class Lesson:
             draw = primer_figures.changed(self.figures[self.known(step["like"])]["draw"], draw)
             if wrong := primer_figures.problems(draw):
                 raise LessonError("figure: " + "; ".join(wrong))
-        return {**step, "draw": draw, "table": primer_figures.table(draw)}
+        return {**step, "draw": draw, **primer_figures.facts(draw)}
 
     def known(self, figure: str) -> str:
         if figure not in self.figures:
