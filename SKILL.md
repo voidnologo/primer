@@ -41,6 +41,7 @@ The `primer/*` files are the **engine** — they ship with the public core. Only
 | `primer/research-protocol.md` | same time as `source-canon.md` | running the pass — query classes, vetting procedure, recording verdicts |
 | `primer/visuals.md` | a lesson that will show a figure | choosing a diagram form |
 | `primer/diagramming.md` | authoring a figure spec | composing the figure or its blanked variant |
+| `primer/article.md` | a browser lesson has been recapped | writing its article |
 | `primer/browser.md` | `/primer` with no argument, the learner asks for the lesson in the browser, or picks up one that began there | starting the page, or sending it anything |
 
 Read only what the verb needs. `index` and `profile` need none of them.

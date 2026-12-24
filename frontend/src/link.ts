@@ -43,6 +43,7 @@ export type Event = { at?: string } & (
   | { type: 'plan'; parts: string[]; now: string }
   | Figure
   | { type: 'reveal'; id: string }
+  | { type: 'term'; term: string; meaning: string }
   | { type: 'grade'; id: string; helped: boolean }
   | { type: 'session' }
   | { type: 'end' }
@@ -73,7 +74,7 @@ export type State = {
 
 export type Front = {
   unfinished: { title: string; domain: string; at: string; said: string; folder: string; here: boolean }[]
-  articles: { title: string; domain: string; date: string; path: string }[]
+  articles: { title: string; domain: string; date: string; path: string; minutes: number }[]
   due: number
   unreadable: number
 }

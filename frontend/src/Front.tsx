@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ask, useIgnored, type Front as Lists, type State } from './link'
+import { ask, useIgnored, type Figure, type Front as Lists, type State } from './link'
 import { Article } from './Words'
 
 /** rpg and sql are initials; bass and docker are words. */
@@ -14,28 +14,25 @@ function when(at: string): string {
   return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-function Reader({ path, close }: { path: string; close: () => void }) {
-  const [text, setText] = useState('')
+export function Reader({ path, close }: { path: string; close: () => void }) {
+  const [got, set] = useState<{ text: string; figures: Record<string, Figure> }>()
   const [problem, setProblem] = useState('')
   useEffect(() => {
     scrollTo(0, 0)
-    ask<{ text: string }>(`/article?path=${encodeURIComponent(path)}`)
-      .then((a) => setText(a.text))
-      .catch((e: Error) => setProblem(e.message))
+    ask<NonNullable<typeof got>>(`/article?path=${encodeURIComponent(path)}`).then(set, (e: Error) => setProblem(e.message))
   }, [path])
   return (
     <main className="reader">
       <button className="back" onClick={close}>
         Back to your lessons
       </button>
-      <article>{problem || <Article text={text} />}</article>
+      <article>{problem || (got && <Article {...got} />)}</article>
     </main>
   )
 }
 
-export function Front({ state, resume }: { state: State; resume: () => void }) {
+export function Front({ state, resume, read }: { state: State; resume: () => void; read: (path: string) => void }) {
   const [lists, setLists] = useState<Lists>()
-  const [reading, read] = useState('')
   const [topic, setTopic] = useState('')
   const [picked, setPicked] = useState('')
   const [problem, setProblem] = useState('')
@@ -61,7 +58,6 @@ export function Front({ state, resume }: { state: State; resume: () => void }) {
   }
   const start = () => topic.trim() && void pick(topic.trim(), { kind: 'new', text: topic })
 
-  if (reading) return <Reader path={reading} close={() => read('')} />
   if (picked)
     return (
       <main className="getting">
@@ -160,7 +156,7 @@ export function Front({ state, resume }: { state: State; resume: () => void }) {
               <button onClick={() => read(a.path)}>
                 <b>{a.title}</b>
                 <span>
-                  {subject(a.domain)}, {when(`${a.date}T12:00`)}
+                  {subject(a.domain)}, {when(`${a.date}T12:00`)}, {a.minutes} min read
                 </span>
               </button>
             </li>

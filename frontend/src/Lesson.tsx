@@ -84,6 +84,13 @@ function Beat({ e, now, show, events }: { e: Event; now: boolean; show?: () => v
           </div>
         </>
       )
+    case 'term':
+      return (
+        <div className="term">
+          <b>{e.term}</b>
+          <Words>{e.meaning}</Words>
+        </div>
+      )
     case 'recap':
       return (
         <div className="recap">
@@ -216,7 +223,7 @@ function Reply({ stop, off, problem }: { stop?: Stop; off: boolean; problem: Rea
   )
 }
 
-export function Lesson({ state, home }: { state: State; home: () => void }) {
+export function Lesson({ state, home, read }: { state: State; home: () => void; read: (path: string) => void }) {
   const { events, gone } = state
   const talk = useRef<HTMLDivElement>(null)
   const finished = events.some((e) => e.type === 'end')
@@ -229,6 +236,10 @@ export function Lesson({ state, home }: { state: State; home: () => void }) {
   useEffect(() => choose(undefined), [newest])
   const shown = chosen ?? newest
   const ignored = useIgnored(state.unheard)
+  const writing = events.findLast((e) => e.type !== 'grade' && e.type !== 'session')?.type === 'recap'
+  const first = events[0]
+  const article =
+    first?.type === 'lesson' && first.domain !== 'review' ? `lessons/${state.folder.split('/lessons/').at(-1)}/README.md` : ''
   const thinking = !stop && !finished && !gone && !ignored
 
   // Read on from your own last words: a long answer starts at its beginning, not its end.
@@ -271,7 +282,7 @@ export function Lesson({ state, home }: { state: State; home: () => void }) {
               ))}
               {thinking && (
                 <p className="thinking">
-                  Claude is working
+                  {writing && article ? 'Claude is writing your article. You can leave it to finish' : 'Claude is working'}
                   <i />
                   <i />
                   <i />
@@ -283,7 +294,12 @@ export function Lesson({ state, home }: { state: State; home: () => void }) {
             <div className="answer">
               <p>
                 Lesson finished.{' '}
-                <button className="main" onClick={home}>
+                {article && (
+                  <button className="main" onClick={() => read(article)}>
+                    Read your article
+                  </button>
+                )}{' '}
+                <button className={article ? 'back' : 'main'} onClick={home}>
                   See your lessons
                 </button>
               </p>
@@ -291,7 +307,7 @@ export function Lesson({ state, home }: { state: State; home: () => void }) {
           ) : (
             <Reply
               stop={stop}
-              off={!!gone}
+              off={!!gone || writing}
               problem={gone || (ignored && 'Your reply is saved, but Claude isn’t listening. In the terminal, ask it to carry on.')}
             />
           )}

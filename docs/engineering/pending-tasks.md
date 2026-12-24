@@ -141,7 +141,7 @@ See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 - [x] 2. The page: landing page and side-by-side lesson screen.
 - [x] 3a. Turn order and dice odds, with still versions, grades, linking back and tweaks.
 - [ ] 3b. Zone map with cover and sight lines, and the drawing kit. The maintainer wants the map later, not yet.
-- [ ] 4. The article and its checks.
+- [x] 4. The article: writing guide, checks before finishing, live figures when read in primer.
 - [ ] 5. Coriolis combat taught for real, across two machines.
 - [ ] 6. Custom figures, and offering good ones back to the public engine.
 - [ ] 7. Music and architecture figures; retire the Python graphics and full terminal lessons.

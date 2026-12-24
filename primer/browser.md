@@ -43,6 +43,7 @@ EOF
 | `working` | `title`, `lines` (pairs, such as `["+10", "two strings over"]`), `result` (one pair). A sum or a short comparison, shown large beside the conversation |
 | `plan` | `parts` (2 to 7 names, 24 letters at most), `now` (one of them). The path across the top of the page |
 | `figure` | `id`, `title`, `draw`, and optionally `caption` and `like`. See *Figures* |
+| `term` | `term`, `meaning`. Send it whenever they ask what a word means. It stands out on the page, and the article has to explain that word |
 | `reveal` | `id` of a figure. Uncovers what its `hide` held back |
 | `stop` | `id`, `prompt`. Hands the turn to the learner |
 | `recap` | `items` |
@@ -107,18 +108,10 @@ If `serve` prints `BOTH KEPT`, the lesson was carried on from two machines befor
 ## Finishing
 
 1. Send the `recap`.
-2. Write the article to `README.md` in the lesson's folder.
-3. Run `P finish`. It refuses without the article, and syncs when done. `NO PICTURE YET` means the page was closed before it could draw a figure: ask the learner to reload it.
-4. Update the learner's state as after any lesson and run `primer_sync.py`.
-5. Run `wait`. The page offers them their lessons, and they may pick another. If nothing comes, stop the background `serve`.
-
-**The article is for rereading, not a record of the lesson.** A 45-minute lesson becomes a 10 to 15 minute read, about 2,500 to 3,500 words, that takes the learner back through what they learned.
-
-- Write one clear path through the subject, like a good magazine piece. Leave out wrong turns, who said what, and the order it happened in.
-- It can assume they took the lesson.
-- **Explain every term they had to ask about.** Asking was the sign of a gap.
-- Include a side path only if it was substantial.
-- Keep open threads, review questions and progress out of it. They have their own files.
-- Put sources at the end.
+2. Read `primer/article.md`, then write the article to `README.md` in the lesson's folder. The page tells the learner you are writing and that they can leave.
+3. Run `P check` and fix what it says.
+4. Run `P finish`. It checks again, refuses if something must be fixed, and syncs when done. The page then offers them the article.
+5. Update the learner's state as after any lesson and run `primer_sync.py`.
+6. Run `wait`. The page offers them their lessons, and they may pick another. If nothing comes, stop the background `serve`.
 
 Syncing is automatic while the page is running: two minutes after things go quiet, every five while they don't, and when it stops.

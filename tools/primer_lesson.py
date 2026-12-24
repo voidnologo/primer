@@ -13,7 +13,8 @@ they say; `send` and `wait` hand back what the learner replied.
     notes  [-]                       replace the tutor's own notes (tutor.md)
     status [--lesson FOLDER]         everything a session that was not there needs to carry on
     list   [--all]                   unfinished lessons, newest first
-    finish                           end the lesson, once its article (README.md) is written
+    check                            is the article (README.md) ready to keep?
+    finish [--anyway]                end the lesson, once its article passes
 
 **The record is the lesson.** Every step is added to `notes/lesson.jsonl` and flushed to disk
 before anyone is shown it, and a reply is on disk before the learner is told it arrived. Nothing
@@ -59,6 +60,7 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
 
+import primer_article
 import primer_figures
 import primer_state
 import primer_sync
@@ -118,6 +120,7 @@ STEPS: dict[str, dict[str, Any]] = {
     "plan": {"parts": _parts, "now": _text},
     "figure": {"id": _id, "title": _text, "draw": lambda v: isinstance(v, dict)},
     "reveal": {"id": _id},
+    "term": {"term": lambda v: _text(v) and len(v) <= 60, "meaning": _text},
 }
 MAY_ADD = {"figure": {"caption": _text, "like": _id}}      # fields a step can go without
 
@@ -363,6 +366,8 @@ def log_markdown(lesson: Lesson) -> str:
         elif e["type"] == "figure":
             alt = md(e["title"]).replace("[", "(").replace("]", ")")
             out += [f"![{alt}](../figures/{e['id']}.svg)", "", *([md(e["caption"]), ""] if "caption" in e else [])]
+        elif e["type"] == "term":
+            out += [f"**{md(e['term'])}:** {md(e['meaning'])}", ""]
         elif e["type"] == "stop":
             out += [f"**{md(e['prompt'])}**", ""]
         elif e["type"] == "reply":
@@ -400,6 +405,8 @@ def summary(lesson: Lesson) -> str:
         elif e["type"] == "figure":
             out.append(f"you, showing figure '{e['id']}': {e['title']}. {primer_figures.said(e['draw'])}. "
                        f"draw: {json.dumps(e['draw'], ensure_ascii=False)}")
+        elif e["type"] == "term":
+            out.append(f"you, explaining a word they asked about, '{e['term']}': {e['meaning']}")
         elif e["type"] == "reveal":
             out.append(f"you, uncovering what figure '{e['id']}' hid")
         elif e["type"] == "grade":
@@ -431,7 +438,7 @@ def all_lessons(data: Path) -> tuple[list[Lesson], list[str]]:
     return sorted(found, key=lambda x: datetime.fromisoformat(x.last_at), reverse=True), broken
 
 
-def articles(data: Path) -> list[dict[str, str]]:
+def articles(data: Path) -> list[dict[str, Any]]:
     """Everything finished and worth rereading, newest first, terminal lessons included."""
     found = []
     for path in [*data.glob("lessons/*/*/README.md"), *data.glob("lessons/*/*.md")]:
@@ -448,7 +455,7 @@ def articles(data: Path) -> list[dict[str, str]]:
             continue
         heading = re.search(r"^# +(.+?) *$", text, re.M)
         found.append({"title": heading[1] if heading else dated[2].replace("-", " ").capitalize(),
-                      "domain": path.relative_to(data / "lessons").parts[0], "date": dated[1],
+                      "domain": path.relative_to(data / "lessons").parts[0], "date": dated[1], "minutes": primer_article.minutes(text),
                       "path": str(path.relative_to(data))})
     return sorted(found, key=lambda a: a["date"], reverse=True)
 
@@ -654,7 +661,12 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/article" and server.data:
                 # Only what the list offers: a path from the page is never opened as given.
                 if q.get("path") in [a["path"] for a in articles(server.data)]:
-                    return self.respond(200, {"text": (server.data / q["path"]).read_text(encoding="utf-8")})
+                    path = server.data / q["path"]
+                    try:            # with the lesson's record, its figures can be live again
+                        figures = Lesson(path.parent).figures
+                    except (LessonError, OSError):
+                        figures = {}
+                    return self.respond(200, {"text": path.read_text(encoding="utf-8"), "figures": figures})
                 return self.respond(404, {"error": "that article is no longer there"})
         self.respond(403, {"error": "refused"})
 
@@ -786,11 +798,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise LessonError(server.gone)
             if not server.lesson:
                 raise LessonError("no lesson is open")
-            article = server.lesson.folder / "README.md"
             if server.lesson.open_stop:
                 raise LessonError("a stop is still open; the learner may be mid-reply")
-            if server.lesson.domain != REVIEW and (not article.exists() or not article.read_text(encoding="utf-8").strip()):
-                raise LessonError(f"write the article first: {article}")
             if not server.lesson.finished:
                 server.happened(server.lesson.add({"type": "end"}))
         server.sync()
@@ -1061,12 +1070,31 @@ def cmd_list(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_finish(args: argparse.Namespace) -> int:
+def _article(args: argparse.Namespace) -> list[str]:
+    """Print what is wrong with the open lesson's article, and return what has to be fixed."""
     at = running(args.session)["lesson"]
-    lesson = Lesson(Path(at)) if at else None
-    missing = [f for f in lesson.figures if not still(lesson, f).exists()] if lesson else []
-    if missing:
-        print(f"NO PICTURE YET for: {', '.join(missing)}. The page draws them, so ask the learner to open it once")
+    if not at:
+        raise LessonError("no lesson is open")
+    lesson = Lesson(Path(at))
+    if lesson.domain == REVIEW:
+        return []
+    problems, doubts = primer_article.check(lesson.folder, lesson.events)
+    for kind, found in (("FIX", problems), ("LOOK", doubts)):
+        for line in found:
+            print(f"{kind}: {line}")
+    return problems
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    if _article(args):
+        return 1
+    print("the article is ready to keep")
+    return 0
+
+
+def cmd_finish(args: argparse.Namespace) -> int:
+    if _article(args) and not args.anyway:
+        raise LessonError("the article is not ready. Fix what is above, or use --anyway if the learner says to")
     state = call(args, "/finish", {}, timeout=300)["sync"]
     print(f"finished. {state['text']}")
     return 0 if state["ok"] else 1
@@ -1088,7 +1116,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("notes"); p.set_defaults(run=cmd_notes); p.add_argument("from_stdin", nargs="?", choices=["-"])
     p = sub.add_parser("status"); p.set_defaults(run=cmd_status); p.add_argument("--lesson", default="")
     p = sub.add_parser("list"); p.set_defaults(run=cmd_list); p.add_argument("--all", action="store_true")
-    p = sub.add_parser("finish"); p.set_defaults(run=cmd_finish)
+    p = sub.add_parser("check"); p.set_defaults(run=cmd_check)
+    p = sub.add_parser("finish"); p.set_defaults(run=cmd_finish); p.add_argument("--anyway", action="store_true")
     args = parser.parse_args(argv)
     try:
         return args.run(args)

@@ -6,6 +6,18 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0037 · 2026-12-24 · The article is checked before a lesson can finish
+
+**Decision:** `primer/article.md` says how to write it. `tools/primer_article.py` checks what a script can: that every picture and link works on GitHub without primer, sources come last, nothing belongs in the learner's other files, and **every word the learner had to ask about is explained**. Those stop `finish`. Length, unused figures and phrases that retell the lesson are only pointed out, because they can be right.
+
+**Asked-about words** become a `term` step, shown as a small card in the conversation. That makes the requirement checkable instead of relying on the tutor's memory at the end of a long lesson.
+
+**Length** is judged against time spent learning, with any pause over five minutes counted as five, so a lesson spread over three days isn't measured in days.
+
+**Reading in primer** swaps each saved picture for the live figure, drawn from the lesson's record. The file itself stays plain Markdown.
+
+---
+
 ## D-0036 · 2026-12-24 · Figures: Python holds the numbers, the page draws once for screen and file
 
 **Decision:** A figure step names a kind and its facts. `tools/primer_figures.py` checks it and works out every number, which is saved with the step, printed to the tutor and written as a CSV. The page draws from those numbers, and the same drawing becomes `figures/<id>.svg`. First kinds: `dice-odds` and `turn-order`.
