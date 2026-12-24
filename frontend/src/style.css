@@ -50,7 +50,7 @@ header h1 { font-size: 22px; font-weight: 500; }
 
 /* --- a lesson --- */
 .lesson { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 20px; padding: 0 20px 14px; }
-.figure { flex: 1.35 1 0; min-width: 0; overflow: auto; display: flex; padding: 36px 40px; background: var(--table); border-radius: 28px; }
+.figure { flex: 1.35 1 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; padding: 30px 40px 18px; background: var(--table); border-radius: 28px; }
 .side { flex: 1 1 0; min-width: 0; max-width: 780px; display: flex; flex-direction: column; }
 .lesson:not(.beside) .side { padding: 12px 24px 6px; border-radius: 28px; background: var(--table); }
 .beside .side { max-width: none; }
@@ -95,6 +95,24 @@ textarea:focus-visible { outline: 0; }
 .asides button { min-height: 44px; font-size: 16px; color: var(--quiet); }
 .asides button:hover:enabled { color: var(--light); }
 .asides button:disabled { opacity: 0.6; }
+
+/* --- figures --- */
+.drawn { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.drawn h2 { font-size: 32px; font-weight: 700; }
+.caption { margin-top: 6px; color: var(--quiet); }
+.drawn > svg { overflow: visible; flex: 1 1 300px; min-height: 300px; width: 100%; margin-top: 18px; }
+.drawn > svg text { font-family: 'Atkinson Hyperlegible Next Variable', sans-serif; }
+.drawn > svg text[font-weight='700'] { font-family: var(--head); }
+.press { cursor: pointer; }
+.press:focus-visible { outline-offset: 1px; border-radius: 8px; }
+.press:hover rect { filter: brightness(1.12); }
+.grade { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 22px; margin-top: 8px; font-size: 16px; color: var(--quiet); }
+.grade .from { margin-right: auto; }
+.grade button { min-height: 44px; }
+.grade > button:hover { color: var(--words); }
+.grade > button[aria-pressed='true'] { color: var(--yours); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.see { display: inline; color: var(--light); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.figure > .back { align-self: flex-start; margin: -14px 0 6px; }
 
 /* --- code and tables, wherever Claude uses them --- */
 code { padding: 1px 6px; border-radius: 6px; background: var(--raised); font: 0.88em/1.5 ui-monospace, 'JetBrains Mono', Menlo, monospace; }
@@ -145,7 +163,8 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
   .path + .saved { margin-left: auto; }
   .figure, .recall { display: none; }
   .inline { display: block; padding: 22px; border-radius: 22px; background: var(--table); }
-  .inline .working h2 { font-size: 24px; }
+  .inline .working h2, .inline .drawn h2 { font-size: 24px; }
+  .drawn > svg { flex: none; min-height: 0; }
   .inline .working dt { font-size: 24px; }
   .inline .working dd { font-size: 17px; }
   .inline .working .result dt { font-size: 40px; }

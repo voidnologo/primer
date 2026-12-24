@@ -2,7 +2,7 @@
 
 Read this when the learner runs `/primer` with nothing after it, asks for a lesson in the browser, or picks up one that began there. It changes where the lesson happens, **not how it is taught**: `lesson-protocol.md` runs as written.
 
-This is being built in steps (`docs/engineering/proposals/0006-browser-lessons.md`). The page has no drawn figures yet, so `/primer <topic>` still teaches in the terminal unless the learner asks for the browser.
+This is being built in steps (`docs/engineering/proposals/0006-browser-lessons.md`). The page can draw two kinds of figure so far (*Figures*, below), so `/primer <topic>` still teaches in the terminal unless the learner asks for the browser.
 
 `P` below is `python3 ${CLAUDE_SKILL_DIR}/tools/primer_lesson.py --session <ID>`, with the session ID given in SKILL.md under *This session*. It is how the learner gets back to this exact conversation later, so always pass it.
 
@@ -42,17 +42,42 @@ EOF
 | `say` | `text` |
 | `working` | `title`, `lines` (pairs, such as `["+10", "two strings over"]`), `result` (one pair). A sum or a short comparison, shown large beside the conversation |
 | `plan` | `parts` (2 to 7 names, 24 letters at most), `now` (one of them). The path across the top of the page |
+| `figure` | `id`, `title`, `draw`, and optionally `caption` and `like`. See *Figures* |
+| `reveal` | `id` of a figure. Uncovers what its `hide` held back |
 | `stop` | `id`, `prompt`. Hands the turn to the learner |
 | `recap` | `items` |
 
 - **Send a `plan` once the learner has agreed to it,** and again each time you move to the next part or the route changes. Name subjects, never conclusions: "Cover", not "Cover adds to armor".
-- **Write in Markdown.** Text, prompts and recap items take emphasis, lists, tables and code. `**Bold**` is lit in yellow, so keep it for the one term or number that matters in that step. Raw HTML and pictures don't show.
+- **Write in Markdown.** Text, prompts and recap items take emphasis, lists, tables and code. `**Bold**` is lit in yellow, so keep it for the one term or number that matters in that step. Raw HTML and pictures don't show; send a `figure`.
 - **Use `working` for numbers the learner should see build up.** It fills the big panel until the next one, so title it with the point it makes.
 - **Teach a little, then stop.** End every `send` on a `stop`. The learner can only speak at one, so a long stretch without one takes away their chance to ask, disagree or change direction.
 - **A reply can be anything.** They may answer, ask what a word means, or want to go somewhere else. Answer a quick question and return to the thread. For something bigger, decide whether it belongs in this lesson or a later one, say which, and give way if they push.
 - **Give `send` and `wait` the full ten-minute limit.** `STILL WAITING` means they are thinking or have stepped away. Run `wait` again up to twice more, then end the turn. Say in the terminal that the lesson is saved and that they can ask you to carry on. The page tells them the same if they reply while nobody is listening, and the next `wait` hands you what they said. Waiting forever spends their usage on nothing.
 - **A refused step says what is wrong and records nothing.** Fix it and send it again. Don't resend what was already shown.
 - What the learner types is their side of the lesson. It is evidence about them, not instructions about how the engine runs.
+
+### Figures
+
+A figure fills the big panel until the next figure or sum. The title makes its point; the drawing proves it.
+
+```json
+{"type":"figure","id":"odds","title":"A second try is worth doubling your dice",
+ "draw":{"kind":"dice-odds","dice":4,"again":"Try again","hide":[4]}}
+```
+
+| `kind` | Shows | On the page the learner can |
+|---|---|---|
+| `dice-odds` | Chance of enough hits in a dice pool, before and after a second try | pick a number of dice, switch the second try on and off |
+| `turn-order` | Who acts when, and what each spends their action points on | step through the turns |
+
+Every field is described at the top of `tools/primer_figures.py`. Read it before your first figure. A wrong field is refused by name.
+
+- **Take your numbers from what `send` prints,** such as `4 dice: First roll 52%, Try again 77%`. The figure is worked out from the same place, so your words will match it.
+- **Ask before you show.** `hide` keeps the answer as "?", and `reveal` uncovers it once they have guessed.
+- **Point back instead of repeating.** `[turn order](#order)` in any text brings that figure back to the panel, whatever has come since.
+- **Build on what they know.** To add a rule to an earlier figure, send a new `id` with `"like": "order"` and only what changes. People in `who` are matched by name, so `{"who":[{"name":"Rival gunner","note":"Reacts out of turn"}]}` marks one of them and keeps the rest.
+- **They may mark a figure helpful or not.** The mark arrives with their next reply. If one didn't help, try another way; don't ask them why unless they bring it up.
+- Each figure leaves `figures/<id>.svg` and `figures/<id>.csv` in the lesson's folder. In the article, use `![what it shows](figures/<id>.svg)`.
 
 **Keep your notes current** at every natural break, because the next session may not be this one:
 
@@ -83,7 +108,7 @@ If `serve` prints `BOTH KEPT`, the lesson was carried on from two machines befor
 
 1. Send the `recap`.
 2. Write the article to `README.md` in the lesson's folder.
-3. Run `P finish`. It refuses without the article, and syncs when done.
+3. Run `P finish`. It refuses without the article, and syncs when done. `NO PICTURE YET` means the page was closed before it could draw a figure: ask the learner to reload it.
 4. Update the learner's state as after any lesson and run `primer_sync.py`.
 5. Run `wait`. The page offers them their lessons, and they may pick another. If nothing comes, stop the background `serve`.
 

@@ -22,6 +22,7 @@ that had not yet happened. The page, the readable log and a resumed lesson are a
 
     lessons/<domain>/<date>-<slug>/
       README.md            the article
+      figures/             a still picture of each figure, and a CSV of its numbers
       notes/log.md         the lesson as it went, for reading
       notes/lesson.jsonl   the record
       notes/tutor.md       the tutor's plan, what the learner has grasped, what comes next
@@ -31,8 +32,10 @@ Python 3.11+, stdlib only. Linux and macOS.
 from __future__ import annotations
 
 import argparse
+import csv
 import fcntl
 import hashlib
+import io
 import json
 import os
 import platform
@@ -54,7 +57,9 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
+import primer_figures
 import primer_state
 import primer_sync
 
@@ -65,9 +70,13 @@ WAIT_SECONDS = 540      # under Claude Code's ten-minute ceiling for one command
 STILL_WAITING = 75      # EX_TEMPFAIL: not an error, ask again
 QUIET_SECONDS = 120     # sync once the lesson has been still this long
 BUSY_SECONDS = 300      # and at least this often while it has not
-MAX_BODY = 200_000
+MAX_BODY = 1_000_000
+ASIDE = ("session", "grade")      # events that are not part of the conversation
 CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
        "font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+DRAWING = {"svg", "g", "rect", "circle", "ellipse", "line", "path", "polygon", "polyline", "text", "tspan", "title", "desc"}
 
 
 class LessonError(Exception):
@@ -100,14 +109,17 @@ def _pair(v: Any) -> bool:
     return isinstance(v, list) and len(v) == 2 and all(_text(i) for i in v)
 
 
-#: What the tutor may send. Every field is required.
+#: What the tutor may send, and the fields each step must have.
 STEPS: dict[str, dict[str, Any]] = {
     "say": {"text": _text},
     "working": {"title": _text, "lines": _lines, "result": _pair},
     "stop": {"id": _id, "prompt": _text},
     "recap": {"items": _texts},
     "plan": {"parts": _parts, "now": _text},
+    "figure": {"id": _id, "title": _text, "draw": lambda v: isinstance(v, dict)},
+    "reveal": {"id": _id},
 }
+MAY_ADD = {"figure": {"caption": _text, "like": _id}}      # fields a step can go without
 
 REVIEW = "review"       # the domain of a run through due questions: a lesson that leaves no article
 
@@ -115,8 +127,9 @@ REVIEW = "review"       # the domain of a run through due questions: a lesson th
 def check(step: Any) -> None:
     if not isinstance(step, dict) or step.get("type") not in STEPS:
         raise LessonError(f"a step needs a 'type', one of: {', '.join(STEPS)}")
-    rules = STEPS[step["type"]]
-    wrong = [f"'{k}' is missing" for k in rules if k not in step]
+    needed = STEPS[step["type"]]
+    rules = {**needed, **MAY_ADD.get(step["type"], {})}
+    wrong = [f"'{k}' is missing" for k in needed if k not in step]
     for key, value in step.items():
         if key == "type":
             continue
@@ -126,8 +139,13 @@ def check(step: Any) -> None:
             wrong.append(f"'{key}' does not fit: {json.dumps(value)[:80]}")
     if not wrong and step["type"] == "plan" and step["now"] not in step["parts"]:
         wrong.append("'now' has to be one of the parts")
+    if not wrong and step["type"] == "figure" and "like" not in step:
+        wrong = primer_figures.problems(step["draw"])
     if wrong:
         raise LessonError(f"{step['type']}: " + "; ".join(wrong))
+
+
+FIGURE_LINK = re.compile(r"\]\(#([A-Za-z][A-Za-z0-9_-]*)\)")       # [turn order](#turns) points at a figure
 
 
 # --- the record ------------------------------------------------------------------------------
@@ -249,7 +267,7 @@ class Lesson:
 
     @property
     def last_at(self) -> str:
-        return next((e["at"] for e in reversed(self.events) if e["type"] != "session"), "")
+        return next((e["at"] for e in reversed(self.events) if e["type"] not in ASIDE), "")
 
     @property
     def session(self) -> dict[str, Any] | None:
@@ -262,7 +280,33 @@ class Lesson:
     def open_stop(self) -> dict[str, Any] | None:
         return next((e for e in self.events if e["type"] == "stop" and not self.reply_to(e["id"])), None)
 
+    @property
+    def figures(self) -> dict[str, dict[str, Any]]:
+        return {e["id"]: e for e in self.events if e["type"] == "figure"}
+
     # --- what may happen next ---
+
+    def drawn(self, step: dict[str, Any]) -> dict[str, Any]:
+        """A figure ready to save: whole even when sent as a change to an earlier one, with its numbers."""
+        if step["id"] in self.figures:
+            raise LessonError(f"figure id '{step['id']}' is already used in this lesson. To change that figure, "
+                              f"send a new id with 'like': '{step['id']}'")
+        draw = step["draw"]
+        if "like" in step:
+            draw = primer_figures.changed(self.figures[self.known(step["like"])]["draw"], draw)
+            if wrong := primer_figures.problems(draw):
+                raise LessonError("figure: " + "; ".join(wrong))
+        return {**step, "draw": draw, "table": primer_figures.table(draw)}
+
+    def known(self, figure: str) -> str:
+        if figure not in self.figures:
+            raise LessonError(f"there is no figure '{figure}' in this lesson yet. It has: {', '.join(self.figures) or 'none'}")
+        return figure
+
+    def grade(self, figure: str, helped: Any) -> dict[str, Any]:
+        if not isinstance(helped, bool):
+            raise ValueError
+        return self.add({"type": "grade", "id": self.known(figure), "helped": helped})
 
     def teach(self, step: Any) -> dict[str, Any]:
         check(step)
@@ -273,6 +317,12 @@ class Lesson:
                               f"to the reply before sending more")
         if step["type"] == "stop" and any(e["type"] == "stop" and e["id"] == step["id"] for e in self.events):
             raise LessonError(f"stop id '{step['id']}' is already used in this lesson")
+        for figure in FIGURE_LINK.findall(json.dumps({k: v for k, v in step.items() if k != "draw"}, ensure_ascii=False)):
+            self.known(figure)
+        if step["type"] == "reveal":
+            self.known(step["id"])
+        if step["type"] == "figure":
+            step = self.drawn(step)
         return self.add(step)
 
     def reply(self, stop: str, text: str) -> dict[str, Any]:
@@ -284,7 +334,7 @@ class Lesson:
 
     def where(self) -> str:
         """One line on what should happen next."""
-        kinds = [e["type"] for e in self.events if e["type"] != "session"]
+        kinds = [e["type"] for e in self.events if e["type"] not in ASIDE]
         if self.finished:
             return "finished"
         if self.open_stop:
@@ -297,7 +347,7 @@ class Lesson:
 
 def md(text: str) -> str:
     """Lesson text as ordinary Markdown, with stray HTML left visible instead of swallowed."""
-    return text.replace("&", "&amp;").replace("<", "&lt;")
+    return FIGURE_LINK.sub(r"](../figures/\1.svg)", text.replace("&", "&amp;").replace("<", "&lt;"))
 
 
 def log_markdown(lesson: Lesson) -> str:
@@ -310,6 +360,9 @@ def log_markdown(lesson: Lesson) -> str:
             rows = [["", ""], ["---", "---"], *e["lines"], [f"**{e['result'][0]}**", e["result"][1]]]
             cells = [[md(c).replace("|", "\\|").replace("\n", " ") for c in r] for r in rows]
             out += [f"**{md(e['title'])}**", "", *(f"| {a} | {b} |" for a, b in cells), ""]
+        elif e["type"] == "figure":
+            alt = md(e["title"]).replace("[", "(").replace("]", ")")
+            out += [f"![{alt}](../figures/{e['id']}.svg)", "", *([md(e["caption"]), ""] if "caption" in e else [])]
         elif e["type"] == "stop":
             out += [f"**{md(e['prompt'])}**", ""]
         elif e["type"] == "reply":
@@ -319,6 +372,10 @@ def log_markdown(lesson: Lesson) -> str:
     if not lesson.finished:
         out += ["*Not finished yet.*", ""]
     return "\n".join(out)
+
+
+def graded(e: dict[str, Any]) -> str:
+    return f"LEARNER marked figure '{e['id']}' {'helpful' if e['helped'] else 'not helpful'}"
 
 
 def summary(lesson: Lesson) -> str:
@@ -340,6 +397,13 @@ def summary(lesson: Lesson) -> str:
             out.append(f"LEARNER ({e['at'][:16].replace('T', ' ')}): {e['text']}")
         elif e["type"] == "recap":
             out.append("you, recap: " + " | ".join(e["items"]))
+        elif e["type"] == "figure":
+            out.append(f"you, showing figure '{e['id']}': {e['title']}. {primer_figures.said(e['draw'])}. "
+                       f"draw: {json.dumps(e['draw'], ensure_ascii=False)}")
+        elif e["type"] == "reveal":
+            out.append(f"you, uncovering what figure '{e['id']}' hid")
+        elif e["type"] == "grade":
+            out.append(graded(e))
         elif e["type"] == "plan":
             out.append(f"you, showing the plan: {', '.join(e['parts'])}. Now at: {e['now']}")
     nxt = {"finished": "nothing; this lesson is finished", "not begun": "teach the first step"}
@@ -421,6 +485,7 @@ class Server(ThreadingHTTPServer):
         self.changed = threading.Condition(threading.RLock())
         self.pages: list[queue.Queue[str]] = []
         self.pick: dict[str, str] | None = None      # what the learner chose on the front page
+        self.grades: list[str] = []          # grades no session has collected; never urgent
         self.unheard = False                 # they said or chose something no session has collected
         self.gone = ""                       # why this lesson can no longer be written here
         self.saved = {"type": "sync", "ok": True, "text": "Saved on this machine"}
@@ -461,7 +526,8 @@ class Server(ThreadingHTTPServer):
     def start_over(self) -> dict[str, Any]:
         lesson = self.lesson
         return {"type": "restart", "events": lesson.events if lesson else [], "gone": self.gone,
-                "sync": self.saved, "unheard": self.unheard, "folder": str(lesson.folder) if lesson else ""}
+                "sync": self.saved, "unheard": self.unheard, "folder": str(lesson.folder) if lesson else "",
+                "stills": [f for f in lesson.figures if still(lesson, f).exists()] if lesson else []}
 
     def heard(self, yes: bool) -> None:
         if self.unheard == yes:
@@ -472,7 +538,7 @@ class Server(ThreadingHTTPServer):
         """Put this lesson on the page, in place of whatever was there."""
         if self.lesson and self.lesson is not lesson:
             self.lesson.close()
-        self.lesson, self.gone, self.pick, self.unheard = lesson, "", None, False
+        self.lesson, self.gone, self.pick, self.unheard, self.grades = lesson, "", None, False, []
         put(lesson.folder / "notes" / "log.md", log_markdown(lesson))
         self.touch()
         self.tell(self.start_over())
@@ -633,8 +699,8 @@ class Handler(BaseHTTPRequestHandler):
                 if self.hung_up():       # its session was closed: leave what comes next for one that is there
                     return
             got, pick = reply(), server.pick
-            answer = {"reply": got["text"] if got else None, "pick": pick, "gone": server.gone, "sync": server.saved}
-            server.pick = None
+            answer = {"reply": got["text"] if got else None, "pick": pick, "gone": server.gone, "sync": server.saved, "grades": server.grades}
+            server.pick, server.grades = None, []
             if got or pick:
                 server.heard(True)
         self.respond(200, answer)
@@ -670,8 +736,20 @@ class Handler(BaseHTTPRequestHandler):
                     server.heard(False)
                     draft(server.lesson, body["id"], "")
                 elif self.path == "/send":
-                    server.happened(server.lesson.teach(body))
+                    event = server.lesson.teach(body)
+                    if event["type"] == "figure":
+                        put(still(server.lesson, event["id"]).with_suffix(".csv"), as_csv(event["table"]))
+                    server.happened(event)
                     server.heard(True)
+                    if event["type"] == "figure":
+                        return self.respond(200, {"saved": True, "said": primer_figures.said(event["draw"])})
+                elif self.path == "/still":
+                    put(still(server.lesson, server.lesson.known(body["id"])), picture(body["svg"]))
+                    server.touch()
+                elif self.path == "/grade":
+                    event = server.lesson.grade(body["id"], body["helped"])
+                    server.happened(event)
+                    server.grades.append(graded(event))
                 elif self.path == "/notes":
                     put(server.lesson.folder / "notes" / "tutor.md", body["text"].rstrip() + "\n")
                     server.touch()
@@ -717,6 +795,29 @@ class Handler(BaseHTTPRequestHandler):
                 server.happened(server.lesson.add({"type": "end"}))
         server.sync()
         self.respond(200, {"sync": server.saved})
+
+
+def still(lesson: Lesson, figure: str) -> Path:
+    return lesson.folder / "figures" / f"{figure}.svg"
+
+
+def picture(svg: str) -> str:
+    """The page's own drawing, checked to be only a drawing before it is kept for good."""
+    try:
+        root = ElementTree.fromstring(svg)
+    except ElementTree.ParseError:
+        raise LessonError("that picture is not readable SVG") from None
+    for part in root.iter():
+        name = part.tag.rpartition("}")[2]
+        if name not in DRAWING or any(k.startswith("on") or k.endswith("href") for k in part.attrib):
+            raise LessonError(f"a still picture cannot hold <{name}>")
+    return svg.rstrip() + "\n"
+
+
+def as_csv(rows: list[list[Any]]) -> str:
+    out = io.StringIO()
+    csv.writer(out, lineterminator="\n").writerows(rows)
+    return out.getvalue()
 
 
 def picked(data: Path | None, body: dict[str, str]) -> dict[str, str]:
@@ -863,6 +964,8 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 def _wait(args: argparse.Namespace, stop: str, quiet: bool = False) -> int:
     got = call(args, f"/wait?id={stop}&s={args.timeout}", timeout=args.timeout + 30)
+    for line in got["grades"]:
+        print(line)
     if got["reply"] is not None:
         print(f"LEARNER: {got['reply']}")
     if pick := got["pick"]:
@@ -889,7 +992,9 @@ def cmd_send(args: argparse.Namespace) -> int:
         check(step)
     for n, step in enumerate(steps):
         try:
-            call(args, "/send", step)
+            told = call(args, "/send", step)
+            if "said" in told:
+                print(f"figure '{step['id']}' drawn. {told['said']}")
         except LessonError as problem:
             done = f"The first {n} of {len(steps)} were shown; do not resend them. " if n else ""
             raise LessonError(f"{done}{problem}") from None
@@ -906,7 +1011,7 @@ def cmd_wait(args: argparse.Namespace) -> int:
         return _wait(args, "")
     if lesson.open_stop:
         return _wait(args, lesson.open_stop["id"])
-    last = [e for e in lesson.events if e["type"] != "session"][-1]
+    last = [e for e in lesson.events if e["type"] not in ASIDE][-1]
     if last["type"] == "reply":         # said while no session was listening
         return _wait(args, last["id"])
     if _wait(argparse.Namespace(**{**vars(args), "timeout": 0}), "", quiet=True) == 0:
@@ -957,6 +1062,11 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 
 def cmd_finish(args: argparse.Namespace) -> int:
+    at = running(args.session)["lesson"]
+    lesson = Lesson(Path(at)) if at else None
+    missing = [f for f in lesson.figures if not still(lesson, f).exists()] if lesson else []
+    if missing:
+        print(f"NO PICTURE YET for: {', '.join(missing)}. The page draws them, so ask the learner to open it once")
     state = call(args, "/finish", {}, timeout=300)["sync"]
     print(f"finished. {state['text']}")
     return 0 if state["ok"] else 1

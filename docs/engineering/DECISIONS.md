@@ -6,6 +6,18 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0036 · 2026-12-24 · Figures: Python holds the numbers, the page draws once for screen and file
+
+**Decision:** A figure step names a kind and its facts. `tools/primer_figures.py` checks it and works out every number, which is saved with the step, printed to the tutor and written as a CSV. The page draws from those numbers, and the same drawing becomes `figures/<id>.svg`. First kinds: `dice-odds` and `turn-order`.
+
+**Why.** If the tutor and the page each did the arithmetic, they could disagree in front of the learner. Drawing twice, once for the screen and once for the article, would drift. Figures use plain SVG with every color and size on the shape, so the saved file needs no stylesheet, font or primer.
+
+**Coming back to a figure.** The maintainer asked for "remember turn orders? Here's a new tweak". So text can link to an earlier figure, and a new figure can be `like` an earlier one with only its changes. The saved record holds the finished result, so nothing has to be pieced together later.
+
+**Cost accepted:** the browser draws the stills, so a figure sent while no page is open has no picture until the page is next loaded. `finish` says which are missing.
+
+---
+
 ## D-0035 · 2026-12-24 · The lesson page is a committed React build, in the "Night table" look
 
 **Decision:** `frontend/` (React 19, TypeScript, Vite) builds to one file, `tools/lesson_page.html`, which is committed with its license notices. CI rebuilds it and fails on any difference. `/primer` with no argument opens a front page, and the learner's pick reaches the session through the same waiting command as a reply.

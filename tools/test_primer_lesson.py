@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import primer_figures
 import primer_lesson as pl
 from test_primer_sync import git, make_repo, two_machines
 
@@ -110,6 +111,58 @@ class TestRecord(Case):
         lesson.reply("s1", "wait, what is a zone?")
         with self.assertRaises(pl.LessonError):
             lesson.reply("s1", "again")
+
+
+ODDS = {"type": "figure", "id": "odds", "title": "Odds", "draw": {"kind": "dice-odds", "dice": 4, "again": "Try again"}}
+ORDER = {"type": "figure", "id": "order", "title": "Order", "draw": {
+    "kind": "turn-order", "sides": ["Us", "Them"], "now": "Bo", "points": 3,
+    "who": [{"name": "Al", "side": 0, "does": [["Run", 1], ["Hit", 2]]}, {"name": "Bo", "side": 1, "score": 2}]}}
+
+
+class TestFigures(Case):
+    def test_the_numbers_are_right_and_saved_with_the_figure(self):
+        rows = self.lesson(self.root).teach(ODDS)["table"]
+        self.assertEqual([round(v) for v in rows[4]], [4, 52, 77])      # 1-(5/6)^4 and 1-(5/6)^8
+        self.assertEqual([round(v) for v in rows[8]], [8, 77, 95])
+        two = primer_figures.table({"kind": "dice-odds", "dice": 2, "hit": 5, "need": 2})
+        self.assertAlmostEqual(two[2][1], 100 / 9, places=1)            # both dice at five or six
+
+    def test_a_figure_that_makes_no_sense_is_refused_in_words(self):
+        for draw, why in (({"kind": "pie"}, "one of: dice-odds"), ({"kind": "dice-odds"}, "needs 'dice'"),
+                          ({"kind": "dice-odds", "dice": 9}, "raise 'upto'"),
+                          ({"kind": "dice-odds", "dice": 2, "colour": "red"}, "no 'colour'"),
+                          ({**ORDER["draw"], "now": "Cy"}, "'Cy' is not in 'who'"),
+                          ({**ORDER["draw"], "points": 2}, "Al spends 3 of 2")):
+            with self.assertRaises(pl.LessonError) as refused:
+                pl.check({**ODDS, "draw": draw})
+            self.assertIn(why, str(refused.exception))
+
+    def test_an_earlier_figure_can_return_with_a_tweak(self):
+        lesson = self.lesson(self.root, ORDER)
+        new = lesson.teach({"type": "figure", "id": "order-2", "title": "Now this", "like": "order",
+                            "draw": {"who": [{"name": "Al", "note": "Acts out of turn"}]}})
+        self.assertEqual([a.get("note") for a in new["draw"]["who"]], ["Acts out of turn", None])
+        self.assertEqual(new["draw"]["who"][0]["does"], ORDER["draw"]["who"][0]["does"])
+        self.assertNotIn("note", lesson.figures["order"]["draw"]["who"][0])
+        with self.assertRaisesRegex(pl.LessonError, "'like': 'order'"):
+            lesson.teach(ORDER)
+
+    def test_words_can_point_back_only_at_figures_that_exist(self):
+        lesson = self.lesson(self.root, ORDER)
+        lesson.teach({"type": "say", "text": "Remember the [turn order](#order)?"})
+        self.assertIn("[turn order](../figures/order.svg)", pl.log_markdown(lesson))
+        self.assertIn("![Order](../figures/order.svg)", pl.log_markdown(lesson))
+        for step in ({"type": "say", "text": "See [this](#nope)."}, {"type": "reveal", "id": "nope"}):
+            with self.assertRaisesRegex(pl.LessonError, "no figure 'nope'"):
+                lesson.teach(step)
+
+    def test_only_a_drawing_is_kept_as_a_picture(self):
+        ns = 'xmlns="http://www.w3.org/2000/svg"'
+        self.assertTrue(pl.picture(f"<svg {ns}><rect width='1'/></svg>").endswith("\n"))
+        for bad in (f"<svg {ns}><script>x</script></svg>", f"<svg {ns}><rect onclick='x'/></svg>",
+                    f"<svg {ns} xmlns:x='http://www.w3.org/1999/xlink'><g x:href='http://a.test'/></svg>", "<svg"):
+            with self.assertRaises(pl.LessonError):
+                pl.picture(bad)
 
 
 class TestComingBack(Case):
@@ -428,6 +481,22 @@ class TestRunning(Case):
         self.assertEqual(self.tool("finish").returncode, 0)
         self.assertIn("finished", self.tool("open", "--lesson", folder).stderr)
         self.assertEqual(json.loads(self.ask("/front")[1])["articles"], [])
+
+    def test_a_figures_picture_numbers_and_grade_are_kept(self):
+        self.begin()
+        self.assertIn("4 dice: First roll 52%, Try again 77%", self.tool("send", json.dumps(ODDS)).stdout)
+        self.tool("send", json.dumps(STOP), "--timeout", "0")
+        art = Path(self.folder) / "figures"
+        self.assertTrue((art / "odds.csv").read_text().startswith("Dice,First roll %,Try again %\n1,16.67,30.56\n"))
+        svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+        self.assertEqual(self.ask("/still", {"id": "../../x", "svg": svg})[0], 409)
+        self.assertEqual(self.ask("/still", {"id": "odds", "svg": svg})[0], 200)
+        self.assertEqual((art / "odds.svg").read_text(), svg + "\n")
+        self.assertEqual(self.ask("/grade", {"id": "odds", "helped": False})[0], 200)
+        self.assertIn("waiting for the learner at 's1'", self.tool("status").stdout)     # a grade is not a reply
+        heard = self.later("wait")
+        self.ask("/reply", {"id": "s1", "text": "hm"})
+        self.assertEqual(heard().stdout, "LEARNER marked figure 'odds' not helpful\nLEARNER: hm\n")
 
     def test_only_our_page_may_reply(self):
         self.begin()

@@ -139,7 +139,8 @@ See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 
 - [x] 1. Lesson record and server: saving, resuming, syncing, two machines.
 - [x] 2. The page: landing page and side-by-side lesson screen.
-- [ ] 3. Core figures: map, turn order, odds, drawing kit, each with a still version and grades.
+- [x] 3a. Turn order and dice odds, with still versions, grades, linking back and tweaks.
+- [ ] 3b. Zone map with cover and sight lines, and the drawing kit. The maintainer wants the map later, not yet.
 - [ ] 4. The article and its checks.
 - [ ] 5. Coriolis combat taught for real, across two machines.
 - [ ] 6. Custom figures, and offering good ones back to the public engine.

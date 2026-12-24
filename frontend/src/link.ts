@@ -2,6 +2,37 @@
 import { useEffect, useState } from 'react'
 
 export type Pair = [string, string]
+export type Actor = { name: string; side: 0 | 1; score?: number; does?: [string, number][]; note?: string }
+export type Odds = {
+  kind: 'dice-odds'
+  dice: number
+  sides?: number
+  hit?: number
+  need?: number
+  was?: number
+  again?: string
+  hide?: number[]
+}
+export type Turns = {
+  kind: 'turn-order'
+  who: Actor[]
+  sides: Pair
+  now: string
+  round?: number
+  points?: number
+  die?: number
+  hide?: string[]
+}
+/** `table` holds the figure's numbers, worked out by the server: the page never calculates its own. */
+export type Figure = {
+  type: 'figure'
+  id: string
+  title: string
+  caption?: string
+  like?: string
+  draw: Odds | Turns
+  table: (string | number)[][]
+}
 export type Event = { at?: string } & (
   | { type: 'lesson'; title: string; domain: string }
   | { type: 'say'; text: string }
@@ -10,13 +41,16 @@ export type Event = { at?: string } & (
   | { type: 'reply'; id: string; text: string }
   | { type: 'recap'; items: string[] }
   | { type: 'plan'; parts: string[]; now: string }
+  | Figure
+  | { type: 'reveal'; id: string }
+  | { type: 'grade'; id: string; helped: boolean }
   | { type: 'session' }
   | { type: 'end' }
 )
 type Sync = { ok: boolean; text: string }
 type Message =
   | Event
-  | { type: 'restart'; events: Event[]; gone: string; sync: Sync; unheard: boolean; folder: string }
+  | { type: 'restart'; events: Event[]; gone: string; sync: Sync; unheard: boolean; folder: string; stills: string[] }
   | ({ type: 'sync' } & Sync)
   | { type: 'heard'; yes: boolean }
   | { type: 'trouble'; text: string }
@@ -31,6 +65,8 @@ export type State = {
   unheard: boolean
   /** The open lesson, or empty on the front page. */
   folder: string
+  /** Figures whose still picture is already on disk. */
+  stills: string[]
   /** Why the last pick could not be opened, or empty. */
   trouble: string
 }
@@ -63,7 +99,7 @@ export async function ask<T>(path: string, body?: object): Promise<T> {
 function next(s: State, m: Message): State {
   switch (m.type) {
     case 'restart':
-      return { link: 'on', trouble: '', events: m.events, gone: m.gone, sync: m.sync, unheard: m.unheard, folder: m.folder }
+      return { link: 'on', trouble: '', events: m.events, gone: m.gone, sync: m.sync, unheard: m.unheard, folder: m.folder, stills: m.stills }
     case 'sync':
       return { ...s, sync: m }
     case 'heard':
@@ -83,6 +119,7 @@ export function useLesson(): State {
     sync: { ok: true, text: '' },
     unheard: false,
     folder: '',
+    stills: [],
     trouble: '',
   })
   useEffect(() => {

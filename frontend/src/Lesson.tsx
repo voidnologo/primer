@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ask, useIgnored, type Event, type State } from './link'
-import { Words } from './Words'
+import { Drawing, useStills } from './figures'
+import { ask, useIgnored, type Event, type Figure, type State } from './link'
+import { Recall, Words } from './Words'
 
 type Sum = Extract<Event, { type: 'working' }>
 type Stop = Extract<Event, { type: 'stop' }>
@@ -25,7 +26,39 @@ function Working({ sum }: { sum: Sum }) {
   )
 }
 
-function Beat({ e, now, show }: { e: Event; now: boolean; show?: () => void }) {
+/** A figure with its title, a way back to the one it builds on, and a grade nobody has to give. */
+function Panel({ fig, events }: { fig: Figure; events: Event[] }) {
+  const from = events.find((e) => e.type === 'figure' && e.id === fig.like) as Figure | undefined
+  const grade = events.findLast((e) => e.type === 'grade' && e.id === fig.id) as { helped: boolean } | undefined
+  const open = events.some((e) => e.type === 'reveal' && e.id === fig.id)
+  const mark = (helped: boolean) => void ask('/grade', { id: fig.id, helped }).catch(() => {})
+  return (
+    <div className="drawn">
+      <h2>{fig.title}</h2>
+      {fig.caption && (
+        <div className="caption">
+          <Words>{fig.caption}</Words>
+        </div>
+      )}
+      <Drawing key={fig.id} fig={fig} open={open} />
+      <div className="grade">
+        {from && (
+          <span className="from">
+            <Words line>{`Builds on [${from.title.replace(/[[\]]/g, '')}](#${from.id})`}</Words>
+          </span>
+        )}
+        <button type="button" aria-pressed={grade?.helped === true} onClick={() => mark(true)}>
+          Helpful
+        </button>
+        <button type="button" aria-pressed={grade?.helped === false} onClick={() => mark(false)}>
+          Not helpful
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Beat({ e, now, show, events }: { e: Event; now: boolean; show?: () => void; events: Event[] }) {
   switch (e.type) {
     case 'say':
       return <Words>{e.text}</Words>
@@ -37,6 +70,7 @@ function Beat({ e, now, show }: { e: Event; now: boolean; show?: () => void }) {
       )
     case 'reply':
       return <p className="reply">{e.text}</p>
+    case 'figure':
     case 'working':
       return (
         <>
@@ -45,8 +79,8 @@ function Beat({ e, now, show }: { e: Event; now: boolean; show?: () => void }) {
               Show “{e.title}”
             </button>
           )}
-          <div className="inline">
-            <Working sum={e} />
+          <div className="inline" id={e.type === 'figure' ? `in-${e.id}` : undefined}>
+            {e.type === 'figure' ? <Panel fig={e} events={events} /> : <Working sum={e} />}
           </div>
         </>
       )
@@ -188,9 +222,10 @@ export function Lesson({ state, home }: { state: State; home: () => void }) {
   const finished = events.some((e) => e.type === 'end')
   const answered = new Set(events.flatMap((e) => (e.type === 'reply' ? [e.id] : [])))
   const stop = events.find((e): e is Stop => e.type === 'stop' && !answered.has(e.id))
-  const sums = events.filter((e) => e.type === 'working')
-  const [chosen, choose] = useState<Sum>()
-  const newest = sums.at(-1)
+  const figures = events.filter((e) => e.type === 'figure')
+  useStills(figures, state.stills)
+  const [chosen, choose] = useState<Sum | Figure>()
+  const newest = events.findLast((e) => e.type === 'working' || e.type === 'figure')
   useEffect(() => choose(undefined), [newest])
   const shown = chosen ?? newest
   const ignored = useIgnored(state.unheard)
@@ -202,46 +237,67 @@ export function Lesson({ state, home }: { state: State; home: () => void }) {
     if (!view) return
     const mine = [...view.querySelectorAll<HTMLElement>('.reply')].at(-1)
     view.scrollTop = mine ? mine.offsetTop - 20 : view.scrollHeight
-  }, [events.length, ignored])
+  }, [events.filter((e) => e.type !== 'grade').length, ignored])
+
+  const recall = (id: string) => {
+    choose(figures.find((f) => f.id === id))
+    document.getElementById(`in-${id}`)?.scrollIntoView({ block: 'start' }) // only laid out in a narrow window
+  }
 
   return (
-    <main className={shown ? 'lesson beside' : 'lesson'}>
-      {shown && (
-        <section className="figure" aria-label="Figure">
-          <Working sum={shown} />
-        </section>
-      )}
-      <section className="side" aria-label="Lesson">
-        <div className="talk" ref={talk} role="log" tabIndex={0}>
-          <div className="beats">
-            {events.map((e, i) => (
-              <Beat key={i} e={e} now={e === stop} show={e.type === 'working' && e !== shown ? () => choose(e) : undefined} />
-            ))}
-            {thinking && (
-              <p className="thinking">
-                Claude is working
-                <i />
-                <i />
-                <i />
-              </p>
+    <Recall value={recall}>
+      <main className={shown ? 'lesson beside' : 'lesson'}>
+        {shown && (
+          <section className="figure" aria-label="Figure">
+            {shown !== newest && (
+              <button type="button" className="back" onClick={() => choose(undefined)}>
+                Back to “{newest?.title}”
+              </button>
             )}
-          </div>
-        </div>
-        {finished ? (
-          <div className="answer">
-            <p>
-              Lesson finished. <button className="main" onClick={home}>See your lessons</button>
-            </p>
-          </div>
-        ) : (
-          <Reply
-            stop={stop}
-            off={!!gone}
-            problem={gone || (ignored && 'Your reply is saved, but Claude isn’t listening. In the terminal, ask it to carry on.')}
-          />
+            {shown.type === 'figure' ? <Panel key={shown.id} fig={shown} events={events} /> : <Working sum={shown} />}
+          </section>
         )}
-      </section>
-    </main>
+        <section className="side" aria-label="Lesson">
+          <div className="talk" ref={talk} role="log" tabIndex={0}>
+            <div className="beats">
+              {events.map((e, i) => (
+                <Beat
+                  key={i}
+                  e={e}
+                  now={e === stop}
+                  events={events}
+                  show={(e.type === 'working' || e.type === 'figure') && e !== shown ? () => choose(e) : undefined}
+                />
+              ))}
+              {thinking && (
+                <p className="thinking">
+                  Claude is working
+                  <i />
+                  <i />
+                  <i />
+                </p>
+              )}
+            </div>
+          </div>
+          {finished ? (
+            <div className="answer">
+              <p>
+                Lesson finished.{' '}
+                <button className="main" onClick={home}>
+                  See your lessons
+                </button>
+              </p>
+            </div>
+          ) : (
+            <Reply
+              stop={stop}
+              off={!!gone}
+              problem={gone || (ignored && 'Your reply is saved, but Claude isn’t listening. In the terminal, ask it to carry on.')}
+            />
+          )}
+        </section>
+      </main>
+    </Recall>
   )
 }
 
