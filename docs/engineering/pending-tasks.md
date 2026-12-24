@@ -4,6 +4,8 @@ Live checklist for primer engineering. `session-end` checks off / prunes complet
 
 ## Next Up
 
+- [ ] **Teach one real lesson through the browser page** (Proposal 0006, step 5). Everything after it depends on what that shows.
+
 - [ ] **Run a real intake** (`/primer init`) to replace the generic migrated profile with a rich, evidence-backed one in primer-data.
 - [ ] Confirm `session-start`/`session-end` skills match the house style after first real use.
 
@@ -137,15 +139,15 @@ Ranked by severity. F-numbers match the session notes.
 
 See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 
-- [x] 1. Lesson record and server: saving, resuming, syncing, two machines.
-- [x] 2. The page: landing page and side-by-side lesson screen.
-- [x] 3a. Turn order and dice odds, with still versions, grades, linking back and tweaks.
-- [ ] 3b. Zone map with cover and sight lines, and the drawing kit. The maintainer wants the map later, not yet.
-- [x] 4. The article: writing guide, checks before finishing, live figures when read in primer.
-- [ ] 5. Coriolis combat taught for real, across two machines.
-- [ ] 6. Custom figures, and offering good ones back to the public engine.
-- [ ] 7. Music and architecture figures; retire the Python graphics and full terminal lessons.
-- [ ] 8. Nice to have: 3D models with layers.
+- [x] 1. Lesson record and server. 2. The page. 3. Core figures. 4. The article.
+- [x] 6. Custom figures, private library, offering one back. 7a. Music and architecture figures.
+- [ ] **5. A real lesson, taught through the page, across two machines. Do this first.** What to watch for is in `continuation.md`.
+- [ ] 7b. After step 5 holds up: make the browser the default for `/primer <topic>`; retire the Python graphics (`primer_view.py`, `visuals.md`, `diagramming.md`) and full terminal lessons; keep short text-only terminal lessons with a one-page note. Terminal lessons left unfinished (`*.STATE.md`) don't show on the front page: finish or convert them first.
+- [ ] 8. Nice to have: 3D models that can be turned, a light theme.
+- [ ] The maintainer has not yet seen `boxes`, `map`, `fretboard` or `notation`. Show each once and adjust before building on them.
+- [ ] Contribute flow: `offer` is tested, the `gh` steps in `primer/custom-figures.md` have never been run.
+- [ ] In a phone-width window the words inside figures get very small.
+- [ ] Article pictures that aren't one of the lesson's figures show as "[Picture: …]" in primer, though GitHub shows them.
 - [ ] Try browser lessons on a Mac by hand: start, resume, sync. CI has no Mac job, because runners were too often unavailable.
 - [ ] Leave a real session waiting for an hour and see whether it still hears the reply.
 - [ ] From 0005 U4: move the review-miss wiring from SKILL.md prose into `primer_state.py`.

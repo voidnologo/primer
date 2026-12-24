@@ -6,6 +6,30 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0039 · 2026-12-24 · Custom figures run sealed, are tried on the open page, and are given away only by a pull request the learner has read
+
+**Decision:** When no built-in kind fits, a background helper writes one plain JavaScript file. The server serves it alone, inside its own page, at a new `*.localhost` name each time. `try` has the learner's open page draw it out of sight and reports back. A figure worth keeping goes to `figures/<name>/` in the private repo. `offer` prints everything that would be public, and a yes becomes a pull request adding it to `gallery/`.
+
+**Why a new name each time.** Figures sharing one address share a browser process. In testing, one stuck figure stalled every later one. **This relies on the browser's site isolation,** which desktop Chromium has on. With it off, a figure that never stops running freezes the lesson page.
+
+**What was tried against it,** in Chromium: reading the lesson page, storage and cookies; network by fetch, image and beacon; opening a window; moving the page or itself elsewhere; markup in the still; hanging at once and hanging on a click. All were refused or closed. Firefox, Safari and Brave are untested.
+
+**Why the page does the trying.** It already holds everything needed, so nobody installs Node or a browser driver. The cost is that an untried figure stays untried while no page is open, and `try` says so.
+
+**Alternatives:** showing figures by eval in the page (rejected: no containment); a build step for JSX (rejected: needs Node); contributing automatically (rejected: publishing needs the learner to see it first).
+
+---
+
+## D-0038 · 2026-12-24 · Four more kinds, with sight lines and pitches worked out in Python
+
+**Decision:** `boxes` (also the drawing kit), `map`, `fretboard` and `notation` join the library. Layout, line of sight and note names come from `tools/primer_figures.py`, like the odds do.
+
+**Sight while moving.** The learner can move a person on the map, which would need the rule in the page too. Instead the server works out every cell in advance and the page looks it up, so there is one rule. A line from middle to middle is blocked by any wall it passes through; touching a corner doesn't count. Low cover shelters only someone right beside it. **This is a general rule, not any one game's,** so a tutor has to say where a game differs.
+
+**Music** covers one line of notes up to four bars, with no ties, beams, triplets or key signatures. alphaTab was considered and is far larger. Revisit it if a lesson needs real scores.
+
+---
+
 ## D-0037 · 2026-12-24 · The article is checked before a lesson can finish
 
 **Decision:** `primer/article.md` says how to write it. `tools/primer_article.py` checks what a script can: that every picture and link works on GitHub without primer, sources come last, nothing belongs in the learner's other files, and **every word the learner had to ask about is explained**. Those stop `finish`. Length, unused figures and phrases that retell the lesson are only pointed out, because they can be right.
