@@ -682,7 +682,8 @@ class Handler(BaseHTTPRequestHandler):
         if re.fullmatch(rf"\w+\.localhost:{self.server.server_address[1]}", self.headers.get("host", "")):
             return self.frame(url.path)
         if url.path == "/" and self.local():
-            return self.respond(200, PAGE.read_bytes(), "text/html")
+            page = PAGE.read_bytes().replace(b'<html lang="en">', f'<html lang="en" data-look="{look()}">'.encode(), 1)
+            return self.respond(200, page, "text/html")
         if url.path == "/events" and self.allowed(q.get("t")):
             return self.stream()
         if url.path == "/wait" and self.allowed(self.headers.get("x-primer-token")):
@@ -777,6 +778,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size))
             if self.path == "/draft":
                 draft(server.lesson, body["id"], str(body["text"])[:20_000])
+                return self.respond(200, {"saved": True})
+            if self.path == "/look":
+                look(body["look"])
                 return self.respond(200, {"saved": True})
             if self.path == "/finish":
                 return self.end_lesson()
@@ -926,6 +930,17 @@ def picked(data: Path | None, body: dict[str, str]) -> dict[str, str]:
                 return {"kind": "lesson", "folder": body["folder"]}
         raise LessonError("that lesson is no longer unfinished")
     raise LessonError("that is not something the front page offers")
+
+
+def look(choice: str | None = None) -> str:
+    """Night or day, as last chosen on this machine."""
+    kept = CACHE / "look"
+    if choice in ("night", "day"):
+        put(kept, choice)
+    try:
+        return "day" if kept.read_text(encoding="utf-8") == "day" else "night"
+    except OSError:
+        return "night"
 
 
 def draft(lesson: Lesson | None, stop: str, text: str | None = None) -> str:

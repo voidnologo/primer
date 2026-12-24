@@ -47,6 +47,21 @@ lesson, so the picture, the tutor's words and the CSV beside the article cannot 
                  [show=both]                staff, tab or both
                  [hide]                     note numbers, counted from 1, whose names stay "?"
 
+    model        parts                      solids that make up an object: name, shape, size, [at], [lying], [apart], [tone]
+                                            box: [width, depth, height]   ramp: the same, climbing toward the back
+                                            cylinder: [across, height]    sphere: [across]
+                                            cone: [across the bottom, across the top, height]
+                                            tube: [across, across the hole, height]
+                                            at: [x, y, z] of the middle of its underside; z is up
+                                            lying: "x" or "y" lays it along that line
+                                            apart: [x, y, z] it moves when the learner takes the model apart
+                                            tones: plain, now, good, bad
+                 [unit=mm]
+                 [layers]                   layer height: adds a slider that builds the model up layer by layer
+                 [overhang]                 degrees from upright, usually 45: marks undersides that need support
+                 [turn=[30, 25]]            degrees round and up it is first seen from
+                 [hide]                     part names that stay "?"
+
     custom       says                       what it shows, in a line, for you and for the log
                  [data]                     whatever its code reads
                  [table]                    its numbers, headings first, kept as the CSV
@@ -55,10 +70,13 @@ lesson, so the picture, the tutor's words and the CSV beside the article cannot 
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from math import comb
 from typing import Any, Callable
+
+import primer_solids
 
 Draw = dict[str, Any]
 Table = list[list[Any]]
@@ -430,6 +448,65 @@ def _notation_table(d: Draw) -> Table:
               for n in notation_notes(d))]
 
 
+# --- model -----------------------------------------------------------------------------------
+
+def _length(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and abs(v) <= 10_000
+
+
+PART = {"name": _name, "shape": lambda v: v in primer_solids.SIZES, "size": _list_of(_length, 1, 3), "at?": _list_of(_length, 3, 3),
+        "lying?": _one_of("x", "y"), "apart?": _list_of(_length, 3, 3), "tone?": _one_of("plain", "now", "good", "bad")}
+
+
+def _model_wrong(d: Draw) -> list[str]:
+    wrong = _each("part", d["parts"], PART)
+    if wrong:
+        return wrong
+    names = [p["name"] for p in d["parts"]]
+    wrong = _repeats("'parts'", names) + _missing("'parts'", d.get("hide", []), names)
+    for p in d["parts"]:
+        wants = primer_solids.SIZES[p["shape"]]
+        size = p["size"]
+        if len(size) != len(wants):
+            wrong.append(f"{p['name']}: a {p['shape']} takes [{', '.join(wants)}]")
+        elif any(s < 0 or (s == 0 and p["shape"] != "cone") for s in size) or (p["shape"] == "cone" and (size[2] <= 0 or max(size[:2]) <= 0)):
+            wrong.append(f"{p['name']}: sizes have to be more than zero")
+        elif p["shape"] == "tube" and size[1] >= size[0]:
+            wrong.append(f"{p['name']}: the hole is as wide as the tube")
+    if wrong:
+        return wrong
+    built = primer_solids.build(d)
+    if len(built["faces"]) > 1500:
+        wrong.append("that is too much to turn smoothly; use fewer round parts")
+    if "layers" in d:
+        count = (built["high"][2] - built["low"][2]) / d["layers"] if d["layers"] > 0 else 0
+        if not 2 <= count <= 1000:
+            wrong.append(f"'layers' of {d['layers']} would make {count:.0f} layers; it has to be from 2 to 1000")
+    return wrong
+
+
+def _model_table(d: Draw) -> Table:
+    hanging = primer_solids.build(d)["hanging"]
+    rows = [["Part", "Shape", "Width", "Depth", "Height", "Bottom at", *(["Steepest overhang"] if "overhang" in d else [])]]
+    for p in d["parts"]:
+        box = primer_solids.part_box(p)
+        rows.append([p["name"], p["shape"], *(round(b - a, 2) for a, b in box), round(box[2][0], 2),
+                     *([f"{hanging[p['name']]}°" if p["name"] in hanging else ""] if "overhang" in d else [])])
+    return rows
+
+
+def _model_said(d: Draw, rows: Table) -> str:
+    built, unit = primer_solids.build(d), d.get("unit", "mm")
+    size = [b - a for a, b in zip(built["low"], built["high"])]
+    out = [f"{' x '.join(f'{s:g}' for s in (round(v, 2) for v in size))} {unit}"]
+    if "layers" in d:
+        out.append(f"{math.ceil(size[2] / d['layers'] - 1e-6)} layers of {d['layers']:g} {unit}")
+    if "overhang" in d:
+        steep = ", ".join(f"{name} ({angle}° from upright)" for name, angle in built["hanging"].items())
+        out.append(f"needs support under: {steep}" if steep else "needs no support")
+    return "; ".join(out)
+
+
 # --- custom ----------------------------------------------------------------------------------
 
 def _rows(v: Any) -> bool:
@@ -481,6 +558,10 @@ KINDS = {
          "time?": _list_of(_count(2, 12), 2, 2), "clef?": _one_of("bass", "treble"), "show?": _one_of("staff", "tab", "both"),
          "hide?": _list_of(_count(1, 24), 1, 24)},
         _notation_wrong, _notation_table, lambda d, rows: " ".join(str(r[2]) for r in rows[1:]), notation_notes),
+    "model": Kind(
+        {"parts": _things(1, 16), "unit?": _short(8), "layers?": _length, "overhang?": _count(0, 89), "turn?": _list_of(_count(-360, 360), 2, 2),
+         "hide?": _list_of(_name, 1, 16)},
+        _model_wrong, _model_table, _model_said, primer_solids.build),
     "custom": Kind(
         {"says": _short(300), "data?": lambda v: isinstance(v, dict), "table?": _rows},
         _custom_wrong, lambda d: d.get("table", []), lambda d, rows: d["says"]),
@@ -499,7 +580,7 @@ def problems(draw: Any) -> list[str]:
 def changed(earlier: Draw, change: Draw) -> Draw:
     """An earlier figure with a tweak. People are matched by name, so a tweak names only the ones it changes."""
     new = {**earlier, **change}
-    for people in ("who", "people"):
+    for people in ("who", "people", "parts"):
         if isinstance(change.get(people), list) and isinstance(earlier.get(people), list):
             tweaks = {a.get("name"): a for a in change[people] if isinstance(a, dict)}
             new[people] = [{**a, **tweaks.pop(a["name"], {})} for a in earlier[people]] + list(tweaks.values())

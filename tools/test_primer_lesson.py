@@ -502,6 +502,14 @@ class TestRunning(Case):
         self.ask("/reply", {"id": "s1", "text": "hm"})
         self.assertEqual(heard().stdout, "LEARNER marked figure 'odds' not helpful\nLEARNER: hm\n")
 
+    def test_the_chosen_look_is_there_from_the_first_moment(self):
+        self.begin()
+        self.assertIn('data-look="night"', self.ask("/")[1][:200])
+        self.ask("/look", {"look": "day"})
+        self.assertIn('data-look="day"', self.ask("/")[1][:200])
+        self.ask("/look", {"look": "<script>"})
+        self.assertIn('data-look="day"', self.ask("/")[1][:200])
+
     def test_a_custom_figure_arrives_while_the_learner_is_thinking(self):
         self.begin()
         self.tool("send", json.dumps(STOP), "--timeout", "0")

@@ -73,14 +73,16 @@ A figure fills the big panel until the next figure or sum. The title makes its p
 | `boxes` | Things and what passes between them: systems, processes, causes, parts of anything | step along a `trace` |
 | `map` | Rooms, zones, cover, people, and what one of them can see | move that person and watch the lines change |
 | `fretboard` | Notes, scales and chord shapes on any strings | pick any place to see its note, or hunt for hidden ones with `find` |
+| `model` | An object built from simple solids: how it fits together, how it prints layer by layer, where it needs support | turn it, take it apart, slide through its layers |
 | `notation` | A few bars of one line of music, as staff, tab or both, with names and counts | step through the notes |
 
 `boxes` is also the drawing kit: reach for it when you want a quick labelled diagram. Every field is described at the top of `tools/primer_figures.py`. Read it before your first figure. A wrong field is refused by name.
 
+- **A `model` shows the idea of a thing, not the thing.** It is boxes, cylinders, cones, spheres, tubes and ramps, so say what it leaves out. `overhang` marks every underside steeper than the limit that nothing holds up. It doesn't know that a slicer can bridge a short gap held at both ends, so say that where it matters.
 - **Nothing here fits?** You can have one built while the lesson goes on: `primer/custom-figures.md`. `FIGURE READY` in what `wait` prints is one arriving.
 - **Take your numbers from what `send` prints,** such as `4 dice: First roll 52%, Try again 77%`. The figure is worked out from the same place, so your words will match it.
 - **Ask before you show.** `hide` keeps the answer as "?", and `reveal` uncovers it once they have guessed.
-- **Know what `hide` conceals,** and ask only about that. `dice-odds`: the odds for those dice. `turn-order`: a score and its actions, but not the place in line. `boxes`: a box's words, but not its arrows. `map`: whether someone is seen, but not where they stand. `notation`: a note's name, but not its place on the staff or tab. `fretboard` with `find`: the places.
+- **Know what `hide` conceals,** and ask only about that. `dice-odds`: the odds for those dice. `turn-order`: a score and its actions, but not the place in line. `boxes`: a box's words, but not its arrows. `map`: whether someone is seen, but not where they stand. `notation`: a note's name, but not its place on the staff or tab. `fretboard` with `find`: the places. `model`: a part's name, but not its shape.
 - **Point back instead of repeating.** `[turn order](#order)` in any text brings that figure back to the panel, whatever has come since.
 - **Build on what they know.** To add a rule to an earlier figure, send a new `id` with `"like": "order"` and only what changes. People in `who` are matched by name, so `{"who":[{"name":"Rival gunner","note":"Reacts out of turn"}]}` marks one of them and keeps the rest.
 - **They may mark a figure helpful or not.** The mark arrives with their next reply. If one didn't help, try another way; don't ask them why unless they bring it up.

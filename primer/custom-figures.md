@@ -38,7 +38,7 @@ Primer.figure(function ({ data, still, open }) {
 })
 ```
 
-- **`Primer` holds** `html` (tagged templates, htm syntax), the React hooks `useState`, `useMemo`, `useEffect`, `useRef`, and the page's colors as `ink`: `table` (background), `room`, `raised`, `block`, `line`, `words`, `quiet`, `light` (what matters now), `yours`, `theirs`, `spent`.
+- **`Primer` holds** `html` (tagged templates, htm syntax), the React hooks `useState`, `useMemo`, `useEffect`, `useRef`, and the page's colors as `ink` (read them while drawing: they change when the learner switches between the dark and light looks): `table` (background), `room`, `raised`, `block`, `line`, `words`, `quiet`, `light` (what matters now), `yours`, `theirs`, `spent`.
 - **One `<svg>` with a `viewBox` 700 wide,** and at most about 600 tall. Text at least 15 units.
 - **Everything it says comes from `data`,** so the figure can be used again with other numbers.
 - **`still` is true when it is being saved as a picture.** Draw the state worth keeping and leave out controls. A still can hold only `svg g rect circle ellipse line path polygon polyline text tspan title desc`, with every color and size written on the shape. No CSS classes, gradients, clip paths or images.

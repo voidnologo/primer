@@ -143,8 +143,9 @@ See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 - [x] 6. Custom figures, private library, offering one back. 7a. Music and architecture figures.
 - [ ] **5. A real lesson, taught through the page, across two machines. Do this first.** What to watch for is in `continuation.md`.
 - [ ] 7b. After step 5 holds up: make the browser the default for `/primer <topic>`; retire the Python graphics (`primer_view.py`, `visuals.md`, `diagramming.md`) and full terminal lessons; keep short text-only terminal lessons with a one-page note. Terminal lessons left unfinished (`*.STATE.md`) don't show on the front page: finish or convert them first.
-- [ ] 8. Nice to have: 3D models that can be turned, a light theme.
-- [ ] The maintainer has not yet seen `boxes`, `map`, `fretboard` or `notation`. Show each once and adjust before building on them.
+- [x] 8. 3D models that can be turned, taken apart and sliced; a light look.
+- [ ] Maybe: load the learner's own STL file into a `model`. Ask first whether a labelled photograph would teach better.
+- [ ] The maintainer has not yet seen `boxes`, `map`, `fretboard`, `notation` or `model`, or the light look. Show each once and adjust before building on them.
 - [ ] Contribute flow: `offer` is tested, the `gh` steps in `primer/custom-figures.md` have never been run.
 - [ ] In a phone-width window the words inside figures get very small.
 - [ ] Article pictures that aren't one of the lesson's figures show as "[Picture: …]" in primer, though GitHub shows them.

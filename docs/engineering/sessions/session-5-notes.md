@@ -2,13 +2,13 @@
 
 **Date:** 2026-12-24
 **Goal:** Replace full terminal lessons with a graphical page, keeping Claude Code as the tutor.
-**Pull requests:** #30 to #35 merged, then the one that adds this file.
+**Pull requests:** #30 to #36, then the one that adds models and the light look.
 
 ## Overview
 
 The maintainer wanted lessons with real graphics, a clear place to type and scroll-back, without losing what the terminal gave for free: lessons that are files, readable on GitHub, and never lost. The session began by building too early. He stopped it, asked for interactive design first, and that became the working rule: discussion, then requirements, then architecture, then code (Proposal 0006).
 
-All of 0006 is now built except teaching a real lesson (step 5), retiring the old terminal path (7b), and the nice-to-haves (8).
+All of 0006 is now built except teaching a real lesson (step 5) and retiring the old terminal path (7b).
 
 ## Changes made
 
@@ -22,11 +22,13 @@ All of 0006 is now built except teaching a real lesson (step 5), retiring the ol
 
 **Custom figures (step 6).** Written by a background helper, tried on the open page, run in a sealed frame, kept privately, offered back by pull request.
 
+**Models and the light look (step 8).** Added at the end, when the maintainer asked for them. `model` turns, comes apart, slides through its print layers and marks what needs support. Drawn as SVG with no 3D library.
+
 **Browser checks.** `frontend/checks/` drives the real server and page with a script as the tutor. Runs in CI.
 
 ## Key design decisions
 
-D-0034 to D-0039 in `DECISIONS.md`.
+D-0034 to D-0040 in `DECISIONS.md`.
 
 ## What went wrong, and what it taught
 
@@ -34,6 +36,7 @@ D-0034 to D-0039 in `DECISIONS.md`.
 - **A method named `finish`** overrode one in Python's own request handler that runs after every request, so viewing a page could have ended the lesson. Tests now fail on any server error output.
 - **Wrong odds in a mockup.** It said praying after a miss gives 77%. That is the chance before rolling; after a miss it is 52%. Caught before it was built, and the reason numbers are now worked out in one place and printed for the tutor.
 - **Hidden answers leaked** through screen-reader labels. Found by rereading F-06.
+- **A T shape was called printable.** Only the middle of each underside was tested, and the middle was the part resting on the post. Found by trying the example a slicer lesson would use first.
 - **One stuck custom figure stalled the rest.** Each now gets its own address.
 - **Stacked pull requests conflicted** after a squash merge.
 - **macOS CI runners** were often unavailable, so the job was removed. The one full run took five minutes, probably from a slow name lookup, since fixed. **That fix has not been confirmed on a Mac.** If `/primer` is slow to start there, look at `server_bind` first.

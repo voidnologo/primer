@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { look } from '.'
 
 /** Custom figures: code a Claude helper wrote, running at another address with no way out. All that
  *  crosses is plain messages, and nothing in one is trusted. */
@@ -23,7 +24,7 @@ export function tryOut(src: string, data: object): Promise<string> {
   frame.src = apart(src)
   return new Promise<string>((done, fail) => {
     const stop = listen(frame, (m, say) => {
-      if (m.type === 'ready') say({ type: 'draw', data, still: true, open: true })
+      if (m.type === 'ready') say({ type: 'draw', look: 'night', data, still: true, open: true })
       if (m.type === 'size') say({ type: 'still' })
       if (m.type === 'still') finish(() => done(String(m.svg)))
       if (m.type === 'error') finish(() => fail(Error(String(m.message))))
@@ -53,7 +54,7 @@ export function Sealed({ src, data, open, says }: { src: string; data: object; o
     let waiting = 0
     const stop = listen(it, (m, say) => {
       waiting = 0
-      if (m.type === 'ready') say({ type: 'draw', still: false, ...draw.current })
+      if (m.type === 'ready') say({ type: 'draw', still: false, look: look(), ...draw.current })
       if (m.type === 'size') setShape([number(m.wide, 200, 2000), number(m.tall, 100, 2000)])
       if (m.type === 'error') setBroken('This figure ran into a problem.')
     })
@@ -67,7 +68,7 @@ export function Sealed({ src, data, open, says }: { src: string; data: object; o
       clearInterval(pulse)
     }
   }, [address, broken])
-  useEffect(() => frame.current?.contentWindow?.postMessage({ primer: 1, type: 'draw', still: false, data, open }, '*'), [open])
+  useEffect(() => frame.current?.contentWindow?.postMessage({ primer: 1, type: 'draw', still: false, look: look(), data, open }, '*'), [open, look()])
 
   if (broken)
     return (

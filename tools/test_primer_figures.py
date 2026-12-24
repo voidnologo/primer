@@ -4,6 +4,7 @@ import json
 import unittest
 
 import primer_figures as pf
+import primer_solids as solids
 
 BOXES = {"kind": "boxes", "rows": [[{"id": "a", "label": "Browser"}], [{"id": "b", "label": "Server"}], [{"id": "c", "label": "Store"}]],
          "arrows": [{"from": "a", "to": "b", "label": "asks"}, {"from": "b", "to": "c"}]}
@@ -93,6 +94,66 @@ class TestMusic(Case):
     def test_a_bar_has_to_add_up(self):
         self.assertRefused("bar 1 holds 3 beats and needs 4", {**LINE, "bars": [[[1, 0, 2], [1, 0, 1]]]})
         self.assertEqual([n["beat"] for n in pf.notation_notes(LINE)], [1, 2, 3, 4.5])
+
+
+def model(*parts, **more):
+    return {"kind": "model", "parts": [{"name": f"p{n}", "shape": s, "size": z, **k} for n, (s, z, k) in enumerate(parts)], **more}
+
+
+ONE_OF_EACH = [("box", [4, 3, 2], {}), ("ramp", [4, 3, 2], {}), ("cylinder", [4, 5], {}), ("cone", [4, 0, 5], {}), ("cone", [0, 4, 5], {}),
+               ("sphere", [6], {}), ("tube", [6, 3, 2], {}), ("cylinder", [2, 8], {"lying": "x"}), ("box", [1, 2, 3], {"lying": "y"})]
+
+
+class TestModel(Case):
+    def test_every_solid_is_closed_and_faces_outward(self):
+        for shape in ONE_OF_EACH:
+            with self.subTest(shape):
+                self.assertEqual(pf.problems(model(shape)), [])
+                pieces = {}
+                for f in solids.build(model(shape))["faces"]:
+                    pieces.setdefault(f["piece"], []).append([tuple(p) for p in f["at"]])
+                for faces in pieces.values():
+                    edges = [(a, b) for f in faces for a, b in zip(f, [*f[1:], f[0]])]
+                    self.assertEqual(sorted(edges), sorted((b, a) for a, b in edges))      # each edge met once from each side
+                    middle = [sum(p[k] for f in faces for p in f) / sum(map(len, faces)) for k in range(3)]
+                    for f in faces:
+                        out = sum(n * (a - m) for n, a, m in zip(solids.normal(f), f[0], middle))
+                        self.assertGreater(out, 0)
+
+    def test_sizes_and_places_are_what_was_asked_for(self):
+        rows = pf.table(model(("box", [4, 3, 2], {"at": [10, 0, 5]}), ("cylinder", [2, 8], {"lying": "x"}), ("sphere", [6], {})))
+        self.assertEqual(rows[1][2:], [4, 3, 2, 5])
+        self.assertEqual([round(v) for v in rows[2][2:]], [8, 2, 2, 0])
+        self.assertEqual(rows[3][4], 6)
+
+    def test_overhangs_are_judged_from_upright(self):
+        def hangs(*parts, limit=45):
+            return solids.build(model(*parts, overhang=limit))["hanging"]
+        self.assertEqual(hangs(("box", [4, 4, 4], {})), {})                                    # flat on the bed
+        self.assertEqual(hangs(("box", [4, 4, 1], {"at": [0, 0, 5]})), {"p0": 90})             # floating
+        self.assertEqual(hangs(("box", [4, 4, 5], {}), ("box", [2, 2, 1], {"at": [0, 0, 5]})), {})      # wholly on another
+        self.assertEqual(hangs(("cone", [2, 6, 4], {})), {})                                   # 26° out from upright prints
+        self.assertEqual(list(hangs(("cone", [2, 10, 2], {}))), ["p0"])                        # 63° doesn't
+        self.assertEqual(hangs(("cone", [2, 10, 2], {}), limit=70), {})
+
+    def test_the_tutor_hears_layers_and_supports(self):
+        tee = model(("box", [4, 4, 10], {}), ("box", [20, 4, 2], {"at": [0, 0, 10]}), layers=0.2, overhang=45)
+        self.assertEqual(pf.said(tee), "20 x 4 x 12 mm; 60 layers of 0.2 mm; needs support under: p1 (90° from upright)")
+
+    def test_only_the_part_of_an_underside_in_the_air_hangs(self):
+        tee = model(("box", [4, 4, 10], {}), ("box", [20, 4, 2], {"at": [0, 0, 10]}), overhang=45)
+        under = [f for f in solids.build(tee)["faces"] if solids.normal(f["at"])[2] < -0.9 and f["part"] == 1]
+        area = lambda which: sum(solids._area(f["at"]) for f in under if bool(f.get("hangs")) == which)
+        self.assertAlmostEqual(area(True), 64)          # two arms, 8 by 4
+        self.assertAlmostEqual(area(False), 16)         # the 4 by 4 on the post
+        ring = model(("tube", [10, 6, 4], {}), ("cylinder", [10, 1], {"at": [0, 0, 4]}), overhang=45)
+        self.assertEqual(list(solids.build(ring)["hanging"]), ["p1"])       # a lid spans the hole
+
+    def test_nonsense_is_refused(self):
+        self.assertRefused("a cone takes [across the bottom", model(("cone", [4, 5], {})))
+        self.assertRefused("more than zero", model(("box", [4, 0, 5], {})))
+        self.assertRefused("as wide as the tube", model(("tube", [4, 4, 5], {})))
+        self.assertRefused("from 2 to 1000", model(("box", [4, 4, 5], {}), layers=0.001))
 
 
 if __name__ == "__main__":

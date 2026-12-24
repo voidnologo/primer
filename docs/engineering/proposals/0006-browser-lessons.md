@@ -107,4 +107,4 @@ lessons/rpg/2027-01-05-coriolis-combat/
 5. **[next]** **Coriolis, for real,** across two machines. *Done when* it holds up and what went wrong is fixed.
 6. **[built, no helper has written one in a real lesson yet]** **Custom figures,** the private library, and offering good ones back (F8).
 7. **[figures built; removal waits for step 5]** **Music and architecture figures.** Then the Python graphics and full terminal lessons are removed.
-8. **Nice to have.**
+8. **[built]** **Nice to have.** Models that turn, and a light look.

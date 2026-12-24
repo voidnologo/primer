@@ -3,20 +3,41 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 
 export const WIDE = 700
-export const ink = {
-  table: '#0a2029',
-  room: '#0f2f3a',
-  raised: '#1b4754',
-  block: '#24596a',
-  line: '#5e8791',
-  words: '#eaf3f1',
-  quiet: '#a9c3c6',
-  light: '#ffd166',
-  dimLight: '#a8883f',
-  yours: '#7fd1c3',
-  theirs: '#ffa58f',
-  spent: '#6f8f95',
-}
+export type Look = 'night' | 'day'
+const looks = {
+  night: {
+    table: '#0a2029',
+    room: '#0f2f3a',
+    raised: '#1b4754',
+    block: '#24596a',
+    line: '#5e8791',
+    words: '#eaf3f1',
+    quiet: '#a9c3c6',
+    light: '#ffd166',
+    dimLight: '#a8883f',
+    yours: '#7fd1c3',
+    theirs: '#ffa58f',
+    spent: '#6f8f95',
+  },
+  day: {
+    table: '#ffffff',
+    room: '#e4eeed',
+    raised: '#d3e3e2',
+    block: '#b5d0d2',
+    line: '#6a8f96',
+    words: '#102f39',
+    quiet: '#3d5b63',
+    light: '#a34a00',
+    dimLight: '#75410f',
+    yours: '#0b6e61',
+    theirs: '#b32d1c',
+    spent: '#7c979d',
+  },
+} satisfies Record<Look, Record<string, string>>
+
+/** The colors in use. Read them while drawing, never when the file loads: they change with the look. */
+export const ink = { ...looks.night }
+export const wear = (look: Look) => void Object.assign(ink, looks[look])
 
 /** Shapes that act as buttons on the page and are plain shapes in a still. */
 export function Press({ on, name, act, children }: { on?: boolean; name: string; act?: () => void; children: ReactNode }) {

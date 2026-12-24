@@ -9,7 +9,8 @@ import { Fretboard } from './Fretboard'
 import { Map } from './Map'
 import { Notation } from './Notation'
 import { TurnOrder } from './TurnOrder'
-import { WIDE, ink, reach } from './ink'
+import { WIDE, ink, reach, wear, type Look } from './ink'
+import { Model } from './Model'
 
 /** The figure library. To add one: draw it here, and give its fields and numbers to tools/primer_figures.py. */
 const library: Record<string, ComponentType<{ fig: Figure; still: boolean; open: boolean }>> = {
@@ -19,6 +20,7 @@ const library: Record<string, ComponentType<{ fig: Figure; still: boolean; open:
   map: Map,
   fretboard: Fretboard,
   notation: Notation,
+  model: Model,
 }
 
 /** Where the custom figures of the lesson being shown live. */
@@ -44,13 +46,24 @@ function wrap(text: string, size: number): string[] {
   return out
 }
 
+/** Saved pictures always wear the night look, whichever one the learner is using, so a set of articles matches. */
+function atNight<T>(draw: () => T): T {
+  wear('night')
+  try {
+    return draw()
+  } finally {
+    wear(look())
+  }
+}
+export const look = (): Look => (document.documentElement.dataset.look === 'day' ? 'day' : 'night')
+
 /** One of the library's figures as bare SVG. */
 function drawn(fig: Figure): string | undefined {
   const Kind = library[fig.draw.kind]
   if (!Kind) return
   const box = document.createElement('div')
   const root = createRoot(box)
-  flushSync(() => root.render(<Kind fig={fig} still open />))
+  atNight(() => flushSync(() => root.render(<Kind fig={fig} still open />)))
   const svg = new XMLSerializer().serializeToString(box.querySelector('svg')!)
   root.unmount()
   return svg
@@ -68,23 +81,25 @@ export function framed(svg: string, title: string, caption = ''): string {
   const tall = Math.ceil(top + h * scale + MARGIN - 10)
   const box = document.createElement('div')
   const root = createRoot(box)
-  flushSync(() =>
-    root.render(
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${WIDE + MARGIN * 2} ${tall}`} width={WIDE + MARGIN * 2} height={tall} fontFamily="Helvetica, Arial, sans-serif">
-        <title>{title}</title>
-        <rect width="100%" height="100%" rx={24} fill={ink.table} />
-        {heading.map((line, i) => (
-          <text key={i} x={MARGIN} y={MARGIN + 28 + i * 38} fontSize={32} fontWeight={700} fill={ink.words}>
-            {line}
-          </text>
-        ))}
-        {under.map((line, i) => (
-          <text key={i} x={MARGIN} y={MARGIN + heading.length * 38 + 20 + i * 26} fontSize={18} fill={ink.quiet}>
-            {line}
-          </text>
-        ))}
-        <g id="art" transform={`translate(${MARGIN} ${top}) scale(${scale})`} />
-      </svg>,
+  atNight(() =>
+    flushSync(() =>
+      root.render(
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${WIDE + MARGIN * 2} ${tall}`} width={WIDE + MARGIN * 2} height={tall} fontFamily="Helvetica, Arial, sans-serif">
+          <title>{title}</title>
+          <rect width="100%" height="100%" rx={24} fill={ink.table} />
+          {heading.map((line, i) => (
+            <text key={i} x={MARGIN} y={MARGIN + 28 + i * 38} fontSize={32} fontWeight={700} fill={ink.words}>
+              {line}
+            </text>
+          ))}
+          {under.map((line, i) => (
+            <text key={i} x={MARGIN} y={MARGIN + heading.length * 38 + 20 + i * 26} fontSize={18} fill={ink.quiet}>
+              {line}
+            </text>
+          ))}
+          <g id="art" transform={`translate(${MARGIN} ${top}) scale(${scale})`} />
+        </svg>,
+      ),
     ),
   )
   const outer = new XMLSerializer().serializeToString(box.querySelector('svg')!)

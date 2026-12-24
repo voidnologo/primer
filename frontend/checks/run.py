@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 here = Path(__file__).parent
-names = sys.argv[1:] or ["lesson", "coming_back", "kinds", "article", "custom"]
+names = sys.argv[1:] or ["lesson", "coming_back", "kinds", "article", "custom", "looks"]
 bad = []
 for name in names:
     print(f"== {name}", flush=True)
