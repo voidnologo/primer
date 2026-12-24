@@ -1,4 +1,6 @@
 import { createContext, use } from 'react'
+import { Drawing } from './figures'
+import type { Figure } from './link'
 import Markdown, { type Components } from 'react-markdown'
 import gfm from 'remark-gfm'
 
@@ -36,9 +38,30 @@ export function Words({ children, line = false }: { children: string; line?: boo
 }
 
 /** A saved article: hidden comments in it are notes to primer, not to the reader. */
-export function Article({ text }: { text: string }) {
+export function Article({ text, figures }: { text: string; figures: Record<string, Figure> }) {
+  const parts: Components = {
+    ...safe,
+    // A picture of one of this lesson's figures is shown as the figure itself, still working.
+    img: ({ src, alt }) => {
+      const fig = figures[String(src).match(/^figures\/([\w-]+)\.svg$/)?.[1] ?? '']
+      if (!fig) return <em>[Picture: {alt || 'no description'}]</em>
+      return (
+        <figure aria-label={alt}>
+          <figcaption>
+            <b>{fig.title}</b>
+            {fig.caption && <Words>{fig.caption}</Words>}
+          </figcaption>
+          <Drawing fig={fig} open />
+        </figure>
+      )
+    },
+    p: ({ node, children }) => {
+      const only = node?.children.length === 1 ? node.children[0] : undefined
+      return only?.type === 'element' && only.tagName === 'img' ? <>{children}</> : <p>{children}</p>
+    },
+  }
   return (
-    <Markdown remarkPlugins={[gfm]} components={safe} skipHtml>
+    <Markdown remarkPlugins={[gfm]} components={parts} skipHtml>
       {text}
     </Markdown>
   )

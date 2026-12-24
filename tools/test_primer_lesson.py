@@ -390,8 +390,11 @@ class TestRunning(Case):
     def test_it_finishes_only_with_an_article(self):
         self.begin()
         self.tool("send", json.dumps(SAY))
-        self.assertIn("write the article first", self.tool("finish").stderr)
-        (Path(self.folder) / "README.md").write_text("# Coriolis combat\n")
+        self.assertIn("write the article first", self.tool("finish").stdout)
+        (Path(self.folder) / "README.md").write_text("# Coriolis combat\n\nText.\n")
+        self.assertIn("## Sources", self.tool("finish").stdout)
+        self.assertNotIn("no unfinished", self.tool("list").stdout)
+        (Path(self.folder) / "README.md").write_text("# Coriolis combat\n\nText.\n\n## Sources\n\n- The book\n")
         self.ask("/"), self.tool("status")      # looking at a lesson never ends it
         self.assertNotIn("no unfinished", self.tool("list").stdout)
         self.assertEqual(self.tool("finish").returncode, 0)
