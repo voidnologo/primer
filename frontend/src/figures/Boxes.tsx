@@ -32,10 +32,11 @@ export function Boxes({ fig, still, open }: { fig: Figure; still: boolean; open:
   const bottom = Math.max(...Object.values(place).map(([, y, , h]) => y + h))
   const tall = bottom + (trace.length && !still ? 76 : 8)
   const here = trace[at]
+  const name = (id: string) => (!open && draw.hide?.includes(id) ? 'hidden' : draw.rows.flat().find((b) => b.id === id)!.label)
   const before = trace[at - 1]
 
   return (
-    <svg viewBox={`0 0 ${WIDE} ${tall}`} preserveAspectRatio="xMinYMin" role="group" aria-label={fig.table.slice(1).map((r) => `${r[0]} to ${r[1]}`).join(', ')}>
+    <svg viewBox={`0 0 ${WIDE} ${tall}`} preserveAspectRatio="xMinYMin" role="group" aria-label={draw.arrows.map((a) => `${name(a.from)} to ${name(a.to)}`).join(', ')}>
       {draw.arrows.map((a, i) => {
         const [from, to] = [place[a.from]!, place[a.to]!]
         let dx = to[0] + to[2] / 2 - from[0] - from[2] / 2

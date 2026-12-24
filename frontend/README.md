@@ -5,7 +5,7 @@ React and TypeScript, built into one file that `tools/primer_lesson.py` serves. 
 ```bash
 npm ci
 npm run check      # types
-npm run build      # writes ../tools/lesson_page.html and its license notices
+npm run build      # writes ../tools/lesson_page.html, figure_runtime.js and the license notices
 ```
 
 Commit the built files with the source. CI rebuilds them and fails if they differ. A running lesson picks up a new build when the page is reloaded.
@@ -16,6 +16,8 @@ Commit the built files with the source. CI rebuilds them and fails if they diffe
 | `src/Front.tsx` | The front page and the article reader |
 | `src/Lesson.tsx` | The lesson: figure panel, conversation, reply box |
 | `src/figures/` | The figure library: one file per kind, drawn as plain SVG |
+| `src/figures/Sealed.tsx` | The page's side of custom figures: the sealed frame, its messages, closing one that hangs |
+| `src/frame/` | The other side: what runs inside the frame. Built as a second file |
 | `src/Words.tsx` | Markdown from Claude. Raw HTML never runs |
 | `src/style.css` | The look, "Night table". Yellow marks what matters now, green is the learner's |
 

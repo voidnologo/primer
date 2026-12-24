@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ask, useIgnored, type Figure, type Front as Lists, type State } from './link'
+import { Home, homeOf } from './figures'
 import { Article } from './Words'
 
 /** rpg and sql are initials; bass and docker are words. */
@@ -14,8 +15,8 @@ function when(at: string): string {
   return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-export function Reader({ path, close }: { path: string; close: () => void }) {
-  const [got, set] = useState<{ text: string; figures: Record<string, Figure> }>()
+export function Reader({ path, frames, close }: { path: string; frames: string; close: () => void }) {
+  const [got, set] = useState<{ text: string; figures: Record<string, Figure>; rel: string }>()
   const [problem, setProblem] = useState('')
   useEffect(() => {
     scrollTo(0, 0)
@@ -26,7 +27,11 @@ export function Reader({ path, close }: { path: string; close: () => void }) {
       <button className="back" onClick={close}>
         Back to your lessons
       </button>
-      <article>{problem || (got && <Article {...got} />)}</article>
+      <article>{problem || (got && (
+        <Home value={homeOf(frames, got.rel)}>
+          <Article text={got.text} figures={got.figures} />
+        </Home>
+      ))}</article>
     </main>
   )
 }

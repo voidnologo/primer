@@ -1,7 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Drawing, useStills } from './figures'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { Drawing, Home, homeOf, useStills, useTrials } from './figures'
 import { ask, useIgnored, type Event, type Figure, type State } from './link'
 import { Recall, Words } from './Words'
+
+/** In a narrow window there is no room beside the conversation, so figures sit inside it. */
+const small = matchMedia('(max-width: 900px)')
+const useNarrow = () =>
+  useSyncExternalStore(
+    (tell) => (small.addEventListener('change', tell), () => small.removeEventListener('change', tell)),
+    () => small.matches,
+  )
 
 type Sum = Extract<Event, { type: 'working' }>
 type Stop = Extract<Event, { type: 'stop' }>
@@ -59,6 +67,7 @@ function Panel({ fig, events }: { fig: Figure; events: Event[] }) {
 }
 
 function Beat({ e, now, show, events }: { e: Event; now: boolean; show?: () => void; events: Event[] }) {
+  const narrow = useNarrow()
   switch (e.type) {
     case 'say':
       return <Words>{e.text}</Words>
@@ -79,9 +88,11 @@ function Beat({ e, now, show, events }: { e: Event; now: boolean; show?: () => v
               Show “{e.title}”
             </button>
           )}
-          <div className="inline" id={e.type === 'figure' ? `in-${e.id}` : undefined}>
-            {e.type === 'figure' ? <Panel fig={e} events={events} /> : <Working sum={e} />}
-          </div>
+          {narrow && (
+            <div className="inline" id={e.type === 'figure' ? `in-${e.id}` : undefined}>
+              {e.type === 'figure' ? <Panel fig={e} events={events} /> : <Working sum={e} />}
+            </div>
+          )}
         </>
       )
     case 'term':
@@ -230,7 +241,8 @@ export function Lesson({ state, home, read }: { state: State; home: () => void; 
   const answered = new Set(events.flatMap((e) => (e.type === 'reply' ? [e.id] : [])))
   const stop = events.find((e): e is Stop => e.type === 'stop' && !answered.has(e.id))
   const figures = events.filter((e) => e.type === 'figure')
-  useStills(figures, state.stills)
+  useStills(figures, state)
+  useTrials(state)
   const [chosen, choose] = useState<Sum | Figure>()
   const newest = events.findLast((e) => e.type === 'working' || e.type === 'figure')
   useEffect(() => choose(undefined), [newest])
@@ -255,10 +267,12 @@ export function Lesson({ state, home, read }: { state: State; home: () => void; 
     document.getElementById(`in-${id}`)?.scrollIntoView({ block: 'start' }) // only laid out in a narrow window
   }
 
+  const narrow = useNarrow()
   return (
+    <Home value={homeOf(state.frames, state.rel)}>
     <Recall value={recall}>
       <main className={shown ? 'lesson beside' : 'lesson'}>
-        {shown && (
+        {shown && !narrow && (
           <section className="figure" aria-label="Figure">
             {shown !== newest && (
               <button type="button" className="back" onClick={() => choose(undefined)}>
@@ -314,6 +328,7 @@ export function Lesson({ state, home, read }: { state: State; home: () => void; 
         </section>
       </main>
     </Recall>
+    </Home>
   )
 }
 

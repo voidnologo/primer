@@ -2,7 +2,7 @@
 
 Read this when the learner runs `/primer` with nothing after it, asks for a lesson in the browser, or picks up one that began there. It changes where the lesson happens, **not how it is taught**: `lesson-protocol.md` runs as written.
 
-This is being built in steps (`docs/engineering/proposals/0006-browser-lessons.md`). The page can draw two kinds of figure so far (*Figures*, below), so `/primer <topic>` still teaches in the terminal unless the learner asks for the browser.
+This is being built in steps (`docs/engineering/proposals/0006-browser-lessons.md`). Until a real lesson has been taught this way, `/primer <topic>` still teaches in the terminal unless the learner asks for the browser.
 
 `P` below is `python3 ${CLAUDE_SKILL_DIR}/tools/primer_lesson.py --session <ID>`, with the session ID given in SKILL.md under *This session*. It is how the learner gets back to this exact conversation later, so always pass it.
 
@@ -77,8 +77,10 @@ A figure fills the big panel until the next figure or sum. The title makes its p
 
 `boxes` is also the drawing kit: reach for it when you want a quick labelled diagram. Every field is described at the top of `tools/primer_figures.py`. Read it before your first figure. A wrong field is refused by name.
 
+- **Nothing here fits?** You can have one built while the lesson goes on: `primer/custom-figures.md`. `FIGURE READY` in what `wait` prints is one arriving.
 - **Take your numbers from what `send` prints,** such as `4 dice: First roll 52%, Try again 77%`. The figure is worked out from the same place, so your words will match it.
 - **Ask before you show.** `hide` keeps the answer as "?", and `reveal` uncovers it once they have guessed.
+- **Know what `hide` conceals,** and ask only about that. `dice-odds`: the odds for those dice. `turn-order`: a score and its actions, but not the place in line. `boxes`: a box's words, but not its arrows. `map`: whether someone is seen, but not where they stand. `notation`: a note's name, but not its place on the staff or tab. `fretboard` with `find`: the places.
 - **Point back instead of repeating.** `[turn order](#order)` in any text brings that figure back to the panel, whatever has come since.
 - **Build on what they know.** To add a rule to an earlier figure, send a new `id` with `"like": "order"` and only what changes. People in `who` are matched by name, so `{"who":[{"name":"Rival gunner","note":"Reacts out of turn"}]}` marks one of them and keeps the rest.
 - **They may mark a figure helpful or not.** The mark arrives with their next reply. If one didn't help, try another way; don't ask them why unless they bring it up.
@@ -116,6 +118,7 @@ If `serve` prints `BOTH KEPT`, the lesson was carried on from two machines befor
 3. Run `P check` and fix what it says.
 4. Run `P finish`. It checks again, refuses if something must be fixed, and syncs when done. The page then offers them the article.
 5. Update the learner's state as after any lesson and run `primer_sync.py`.
-6. Run `wait`. The page offers them their lessons, and they may pick another. If nothing comes, stop the background `serve`.
+6. If a custom figure earned its place, offer to keep it, and then perhaps to contribute it: *Keeping one* in `primer/custom-figures.md`.
+7. Run `wait`. The page offers them their lessons, and they may pick another. If nothing comes, stop the background `serve`.
 
 Syncing is automatic while the page is running: two minutes after things go quiet, every five while they don't, and when it stops.

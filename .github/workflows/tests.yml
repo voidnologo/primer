@@ -53,3 +53,15 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: git diff --exit-code --stat -- ../tools
+
+  # The page itself, driven in a real browser with a script in the tutor's place.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 frontend/checks/run.py

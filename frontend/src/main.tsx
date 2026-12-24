@@ -39,7 +39,7 @@ function Page() {
         </p>
       </header>
       {state.link === 'connecting' ? null : reading ? (
-        <Reader path={reading} close={() => (setHome(true), read(''))} />
+        <Reader path={reading} frames={state.frames} close={() => (setHome(true), read(''))} />
       ) : inLesson ? (
         <Lesson key={state.folder} state={state} home={() => setHome(true)} read={read} />
       ) : (

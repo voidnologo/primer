@@ -47,10 +47,14 @@ lesson, so the picture, the tutor's words and the CSV beside the article cannot 
                  [show=both]                staff, tab or both
                  [hide]                     note numbers, counted from 1, whose names stay "?"
 
-    custom       see primer/custom-figures.md
+    custom       says                       what it shows, in a line, for you and for the log
+                 [data]                     whatever its code reads
+                 [table]                    its numbers, headings first, kept as the CSV
+                                            The code is figures/<id>.js in the lesson's folder: see primer/custom-figures.md
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from math import comb
@@ -426,6 +430,17 @@ def _notation_table(d: Draw) -> Table:
               for n in notation_notes(d))]
 
 
+# --- custom ----------------------------------------------------------------------------------
+
+def _rows(v: Any) -> bool:
+    return (isinstance(v, list) and 1 <= len(v) <= 500 and all(isinstance(r, list) and len(r) == len(v[0]) for r in v)
+            and all(isinstance(c, (str, int, float)) for r in v for c in r))
+
+
+def _custom_wrong(d: Draw) -> list[str]:
+    return ["'data' is too big; send what the figure needs, not everything you have"] if len(json.dumps(d.get("data", {}))) > 100_000 else []
+
+
 # --- the library -----------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -466,6 +481,9 @@ KINDS = {
          "time?": _list_of(_count(2, 12), 2, 2), "clef?": _one_of("bass", "treble"), "show?": _one_of("staff", "tab", "both"),
          "hide?": _list_of(_count(1, 24), 1, 24)},
         _notation_wrong, _notation_table, lambda d, rows: " ".join(str(r[2]) for r in rows[1:]), notation_notes),
+    "custom": Kind(
+        {"says": _short(300), "data?": lambda v: isinstance(v, dict), "table?": _rows},
+        _custom_wrong, lambda d: d.get("table", []), lambda d, rows: d["says"]),
 }
 
 

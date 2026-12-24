@@ -55,7 +55,7 @@ export function Notation({ fig, still, open }: { fig: Figure; still: boolean; op
   let played = 0
 
   return (
-    <svg viewBox={`0 0 ${WIDE} ${countY + (still ? 14 : 62)}`} preserveAspectRatio="xMinYMin" role="group" aria-label={`Music: ${notes.map((n) => n.name ?? 'rest').join(' ')}`}>
+    <svg viewBox={`0 0 ${WIDE} ${countY + (still ? 14 : 62)}`} preserveAspectRatio="xMinYMin" role="group" aria-label={`Music: ${notes.map((n, i) => (n.name === undefined ? 'rest' : !open && hide.includes(notes.slice(0, i + 1).filter((m) => m.name).length) ? 'hidden' : n.name)).join(' ')}`}>
       {at >= 0 && <rect x={spots[at]! - 21} y={4} width={42} height={countY - 22} rx={14} fill={ink.raised} />}
       {staff && (
         <>

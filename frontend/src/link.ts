@@ -23,6 +23,7 @@ export type Turns = {
   die?: number
   hide?: string[]
 }
+export type Custom = { kind: 'custom'; says: string; data?: object }
 export type Boxes = {
   kind: 'boxes'
   rows: { id: string; label: string; note?: string; tone?: 'plain' | 'now' | 'good' | 'bad' }[][]
@@ -62,7 +63,7 @@ export type Figure = {
   title: string
   caption?: string
   like?: string
-  draw: Odds | Turns | Boxes | MapDraw | Fretboard | Notation
+  draw: Custom | Odds | Turns | Boxes | MapDraw | Fretboard | Notation
   table: (string | number)[][]
   /** Whatever else the server worked out for this kind of figure. */
   extra?: unknown
@@ -85,12 +86,17 @@ export type Event = { at?: string } & (
 type Sync = { ok: boolean; text: string }
 type Message =
   | Event
-  | { type: 'restart'; events: Event[]; gone: string; sync: Sync; unheard: boolean; folder: string; stills: string[] }
+  | { type: 'try'; id: string; data: object; n: string }
+  | { type: 'restart'; frames: string; rel: string; events: Event[]; gone: string; sync: Sync; unheard: boolean; folder: string; stills: string[] }
   | ({ type: 'sync' } & Sync)
   | { type: 'heard'; yes: boolean }
   | { type: 'trouble'; text: string }
 
 export type State = {
+  /** Where custom figures are served from, and which lesson folder is open. */
+  frames: string
+  rel: string
+  trying?: { id: string; data: object; n: string }
   link: 'connecting' | 'on' | 'lost'
   events: Event[]
   /** Why this lesson can no longer be written here, or empty. */
@@ -134,11 +140,13 @@ export async function ask<T>(path: string, body?: object): Promise<T> {
 function next(s: State, m: Message): State {
   switch (m.type) {
     case 'restart':
-      return { link: 'on', trouble: '', events: m.events, gone: m.gone, sync: m.sync, unheard: m.unheard, folder: m.folder, stills: m.stills }
+      return { link: 'on', trouble: '', frames: m.frames, rel: m.rel, events: m.events, gone: m.gone, sync: m.sync, unheard: m.unheard, folder: m.folder, stills: m.stills }
     case 'sync':
       return { ...s, sync: m }
     case 'heard':
       return { ...s, unheard: !m.yes }
+    case 'try':
+      return { ...s, trying: m }
     case 'trouble':
       return { ...s, trouble: m.text }
     default:
@@ -149,6 +157,8 @@ function next(s: State, m: Message): State {
 export function useLesson(): State {
   const [state, set] = useState<State>({
     link: 'connecting',
+    frames: '',
+    rel: '',
     events: [],
     gone: '',
     sync: { ok: true, text: '' },
