@@ -145,6 +145,7 @@ See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 - [ ] 6. Custom figures, and offering good ones back to the public engine.
 - [ ] 7. Music and architecture figures; retire the Python graphics and full terminal lessons.
 - [ ] 8. Nice to have: 3D models with layers.
+- [ ] Try browser lessons on a Mac by hand: start, resume, sync. CI has no Mac job, because runners were too often unavailable.
 - [ ] Leave a real session waiting for an hour and see whether it still hears the reply.
 - [ ] From 0005 U4: move the review-miss wiring from SKILL.md prose into `primer_state.py`.
 - [ ] From 0004 V3: the terminal `quorum` figure claims a majority the spec never declares. Moot after step 7.
