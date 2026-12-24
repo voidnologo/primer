@@ -225,7 +225,7 @@ export function Model({ fig, still, open }: { fig: Figure; still: boolean; open:
 
   return (
     <>
-      <svg viewBox={`0 0 ${WIDE} ${TALL + 34}`} preserveAspectRatio="xMinYMin" {...play} aria-label={`Model of ${parts.map((p) => (secret(p.name) ? 'a hidden part' : p.name)).join(', ')}.${still ? '' : ' Turn it with the arrow keys'}`}>
+      <svg viewBox={`0 0 ${WIDE} ${TALL + 34}`} {...play} aria-label={`Model of ${parts.map((p) => (secret(p.name) ? 'a hidden part' : p.name)).join(', ')}.${still ? '' : ' Turn it with the arrow keys'}`}>
         <rect width={WIDE} height={TALL} fill={ink.table} />
         {faces.map((p, i) => {
           const glow = dot(facing(p.at), lamp) / lit

@@ -56,5 +56,15 @@ try:
         pg.get_by_text("reach Primer").wait_for(timeout=15000)
         ok("a stopped server is named, and the page keeps what it had",
            pg.get_by_text("First words.").is_visible() and pg.get_by_label("Your reply").input_value() == "half typed")
+
+        # Started again, perhaps by another session: the tab left open finds it.
+        base[base.index("one")] = "two"
+        folder = next((a / "lessons" / "rpg").iterdir())
+        p = subprocess.Popen([*base, "serve", "--lesson", str(folder)], stdout=subprocess.PIPE, text=True, env=env)
+        ok("a restart keeps the same link", p.stdout.readline().split()[1] == url)
+        pg.get_by_text("reach Primer").wait_for(state="detached", timeout=20000)
+        ok("and the open tab carries on, words and all", pg.get_by_label("Your reply").input_value() == "half typed")
+        pg.keyboard.press("Enter")
+        pg.locator(".reply").wait_for()
 finally:
     p.kill()

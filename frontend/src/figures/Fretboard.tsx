@@ -21,7 +21,7 @@ export function Fretboard({ fig, still, open }: { fig: Figure; still: boolean; o
   const found = notes.filter((n) => tried.includes(`${n.string},${n.fret}`)).length
 
   return (
-    <svg viewBox={`0 0 ${WIDE} ${top + deep + 98}`} preserveAspectRatio="xMinYMin" role="group" aria-label={quiz ? `Fretboard. Find ${find}` : `Fretboard. ${fig.table.slice(1).map((r) => `${r[2]}, string ${r[0]}, fret ${r[1]}`).join('; ')}`}>
+    <svg viewBox={`0 0 ${WIDE} ${top + deep + 98}`} role="group" aria-label={quiz ? `Fretboard. Find ${find}` : `Fretboard. ${fig.table.slice(1).map((r) => `${r[2]}, string ${r[0]}, fret ${r[1]}`).join('; ')}`}>
       {dots.filter((f) => f >= first && f <= last).map((f) =>
         (f % 12 ? [0.5] : [0.25, 0.75]).map((k) => <circle key={`${f}${k}`} cx={X(f)} cy={top + deep * k} r={8} fill={ink.raised} />),
       )}

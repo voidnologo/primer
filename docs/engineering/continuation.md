@@ -4,24 +4,29 @@
 
 **Project:** primer — adaptive Primer-style learning system. Class/instance: public core (engine) + private per-user data repo (profile + lessons).
 
-**Engine:** v0.10.1. Nine Python test suites under `tools/`, seven browser checks under `frontend/checks/`, all green.
+**Engine:** v0.11.0. Nine Python test suites under `tools/`, eight browser checks under `frontend/checks/`, all green.
 
 ## Last session (5) — lessons moved to the browser
 
-Proposal 0006 went from an idea to nearly all of its steps built. `/primer` alone opens a front page. A lesson is a conversation beside a figure panel, saved before it is shown, resumable from any session or machine, and ends in a checked article. Seven built-in figure kinds, including 3D models, plus custom ones built mid-lesson. Dark and light looks. Record: `sessions/session-5-notes.md`. Decisions: D-0034 to D-0040.
+Proposal 0006 went from an idea to nearly all of its steps built. `/primer` alone opens a front page. A lesson is a conversation beside a figure panel, saved before it is shown, resumable from any session or machine, and ends in a checked article. Seven built-in figure kinds, including 3D models, plus custom ones built mid-lesson. Dark and light looks. Record: `sessions/session-5-notes.md`. Decisions: D-0034 to D-0041.
 
-**No real lesson has been completed this way yet.** The page has been driven end to end only by scripts with placeholder text. Treat every claim about teaching quality as unproven.
+**One real lesson has been completed in the browser, but on the plain step 1 page.** It was a 27-minute tabletop RPG lesson, resumed from an unfinished terminal one, on one machine in Brave. Every reply came through, and saving, syncing and finishing worked. The learner found it cleaner than the terminal: Claude's working was hidden, so it was easier to focus, and waits were fine. Lists, bold, indents and clear paragraphs helped a lot.
+
+**The page as it is now, with figures, plan and front page, has not taught a real lesson.** Scripts with placeholder text have driven it end to end. Treat claims about its teaching quality as unproven.
+
+**Since then:** in that lesson the page failed its first connection and stayed on "Disconnected" until a reload. The cause was never found. The page now reconnects by itself and says what went wrong (#38). It then gained (D-0041): one lasting address per machine, a note when Claude has stepped away, a button to a question that is out of sight, hints, clickable explained words, "I'm guessing" and "I'm sure", larger sums and diagrams, short lessons that start at the top, and gentle motion. None of these has met a real lesson yet.
 
 ## Next up
 
-**1. Teach one real lesson** (step 5). The maintainer wants the core of *Coriolis: The Third Horizon* (not *The Great Dark*), as a player: dice pools, odds, praying, turn order, actions. Cover and zones come in a later lesson. Watch for:
+**1. Teach one real lesson on the current page** (step 5). The maintainer wants the core of *Coriolis: The Third Horizon* (not *The Great Dark*), as a player: dice pools, odds, praying, turn order, actions. Cover and zones come in a later lesson. Watch for:
 
 - Does the tutor read `browser.md` and choose figures unprompted? Session 4's worst finding was a visual layer that worked and was never used (F-15).
 - Does it stop often enough, and send a `plan` once agreed?
+- Do hints help without giving the answer away? Do the "guessing" and "sure" marks get used, and does the tutor act on them?
 - Does the wait loop hold? A session waits nine minutes at a time, and three waits end the turn.
 - Close the terminal mid-question, then resume on the other machine. **This is also the only macOS test there is:** CI has none, by choice.
 - Is the article worth rereading in ten to fifteen minutes? No script can tell.
-- Brave: `PRIMER_BROWSER=/path/to/brave python3 frontend/checks/run.py`.
+- Brave: `connection.py` passes there with a clean profile. The other checks haven't been run in it: `PRIMER_BROWSER=/path/to/brave python3 frontend/checks/run.py`.
 
 Fix what that shows before adding anything.
 

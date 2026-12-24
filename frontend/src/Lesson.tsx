@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject, type KeyboardEvent, type ReactNode } from 'react'
 import { Drawing, Home, homeOf, useStills, useTrials } from './figures'
-import { ask, useIgnored, type Event, type Figure, type State } from './link'
-import { Recall, Words } from './Words'
+import { ask, useAway, useIgnored, type Event, type Figure, type State, type Sure } from './link'
+import { Recall, Terms, Words } from './Words'
 
 /** In a narrow window there is no room beside the conversation, so figures sit inside it. */
 const small = matchMedia('(max-width: 900px)')
+const still = matchMedia('(prefers-reduced-motion: reduce)')
 const useNarrow = () =>
   useSyncExternalStore(
     (tell) => (small.addEventListener('change', tell), () => small.removeEventListener('change', tell)),
@@ -16,11 +17,11 @@ type Stop = Extract<Event, { type: 'stop' }>
 
 function Working({ sum }: { sum: Sum }) {
   return (
-    <div className="working">
+    <div className={sum.lines.length < 5 ? 'working few' : 'working'}>
       <h2>{sum.title}</h2>
       <dl>
         {[...sum.lines, sum.result].map(([value, words], i) => (
-          <div key={i} className={i === sum.lines.length ? 'result' : undefined}>
+          <div key={i} className={i === sum.lines.length ? 'result' : undefined} style={{ '--turn': i } as CSSProperties}>
             <dt>
               <Words line>{value}</Words>
             </dt>
@@ -66,6 +67,8 @@ function Panel({ fig, events }: { fig: Figure; events: Event[] }) {
   )
 }
 
+const noTerms = new Map<string, string>()
+
 function Beat({ e, now, show, events }: { e: Event; now: boolean; show?: () => void; events: Event[] }) {
   const narrow = useNarrow()
   switch (e.type) {
@@ -78,7 +81,12 @@ function Beat({ e, now, show, events }: { e: Event; now: boolean; show?: () => v
         </div>
       )
     case 'reply':
-      return <p className="reply">{e.text}</p>
+      return (
+        <p className="reply">
+          {e.text}
+          {e.sure && <small>{e.sure === 'sure' ? 'You were sure' : 'You were guessing'}</small>}
+        </p>
+      )
     case 'figure':
     case 'working':
       return (
@@ -99,7 +107,9 @@ function Beat({ e, now, show, events }: { e: Event; now: boolean; show?: () => v
       return (
         <div className="term">
           <b>{e.term}</b>
-          <Words>{e.meaning}</Words>
+          <Terms value={noTerms}>
+            <Words>{e.meaning}</Words>
+          </Terms>
         </div>
       )
     case 'recap':
@@ -135,13 +145,31 @@ function Path({ events }: { events: Event[] }) {
   )
 }
 
-function Reply({ stop, off, problem }: { stop?: Stop; off: boolean; problem: ReactNode }) {
+/** True while the question waiting for an answer is out of sight below. */
+function useBelow(talk: RefObject<HTMLElement | null>, id?: string): boolean {
+  const [below, set] = useState(false)
+  useEffect(() => {
+    set(false)
+    const question = talk.current?.querySelector('.question.now')
+    if (!question) return
+    const watch = new IntersectionObserver(
+      ([seen]) => set(!seen!.isIntersecting && seen!.boundingClientRect.top > seen!.rootBounds!.top),
+      { root: talk.current, threshold: 0.5 },
+    )
+    watch.observe(question)
+    return () => watch.disconnect()
+  }, [id])
+  return below
+}
+
+function Reply({ stop, off, problem, below, away, show }: { stop?: Stop; off: boolean; problem: ReactNode; below: boolean; away: boolean; show: () => void }) {
   const box = useRef<HTMLTextAreaElement>(null)
   const saving = useRef<ReturnType<typeof setTimeout>>(undefined)
   const before = useRef<string>(undefined)
   const [text, setText] = useState('')
   const [failed, setFailed] = useState('')
   const [sending, setSending] = useState(false)
+  const [sure, setSure] = useState<Sure>()
   const id = stop?.id
 
   const keep = (words: string) => {
@@ -158,6 +186,7 @@ function Reply({ stop, off, problem }: { stop?: Stop; off: boolean; problem: Rea
     let early = text
     if (before.current && before.current !== id) setText((early = ''))
     before.current = id
+    setSure(undefined)
     setSending(false)
     box.current?.focus({ preventScroll: true })
     if (!id) return
@@ -175,13 +204,13 @@ function Reply({ stop, off, problem }: { stop?: Stop; off: boolean; problem: Rea
     box.current.style.height = `${box.current.scrollHeight}px`
   }, [text])
 
-  async function send(words: string) {
+  async function send(words: string, about?: Sure) {
     if (!id || sending || !words.trim()) return
     clearTimeout(saving.current)
     setSending(true)
     setFailed('')
     try {
-      await ask('/reply', { id, text: words })
+      await ask('/reply', { id, text: words, sure: about })
     } catch (e) {
       setSending(false)
       setFailed(`${(e as Error).message} Your reply is still here.`)
@@ -190,7 +219,7 @@ function Reply({ stop, off, problem }: { stop?: Stop; off: boolean; problem: Rea
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
     e.preventDefault()
-    void send(text)
+    void send(text, sure)
   }
   const sidePath = () => {
     type(text || 'Can we take a side path into ')
@@ -199,13 +228,30 @@ function Reply({ stop, off, problem }: { stop?: Stop; off: boolean; problem: Rea
 
   return (
     <div className="answer">
+      {below && (
+        <button
+          type="button"
+          className="below"
+          onClick={() => {
+            show()
+            box.current?.focus({ preventScroll: true })
+          }}
+        >
+          Question below ↓
+        </button>
+      )}
       <p className="problem" role="alert">
         {failed || problem}
       </p>
+      {away && !failed && !problem && (
+        <p className="away" role="status">
+          Claude has stepped away. Your answer will be saved. Then ask it to carry on in the terminal.
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          void send(text)
+          void send(text, sure)
         }}
       >
         <textarea
@@ -223,12 +269,22 @@ function Reply({ stop, off, problem }: { stop?: Stop; off: boolean; problem: Rea
         </button>
       </form>
       <div className="asides">
+        <button type="button" disabled={off || !id || sending} onClick={() => void send('Can I have a hint?')}>
+          Give me a hint
+        </button>
         <button type="button" disabled={off || !id || sending} onClick={() => void send('Can you explain it another way?')}>
           Explain it another way
         </button>
         <button type="button" disabled={off || !id || sending} onClick={sidePath}>
           Take a side path
         </button>
+        <span className="sure" role="group" aria-label="How sure are you? You can skip this">
+          {(['guessing', 'sure'] as const).map((s) => (
+            <button key={s} type="button" disabled={off || !id || sending} aria-pressed={sure === s} onClick={() => setSure(sure === s ? undefined : s)}>
+              {s === 'sure' ? 'I’m sure' : 'I’m guessing'}
+            </button>
+          ))}
+        </span>
       </div>
     </div>
   )
@@ -248,6 +304,10 @@ export function Lesson({ state, home, read }: { state: State; home: () => void; 
   useEffect(() => choose(undefined), [newest])
   const shown = chosen ?? newest
   const ignored = useIgnored(state.unheard)
+  const away = useAway(state, !!stop)
+  const below = useBelow(talk, stop?.id)
+  const count = events.length
+  const terms = useMemo(() => new Map(events.flatMap((e) => (e.type === 'term' ? [[e.term.trim().toLowerCase(), e.meaning]] : []))), [count])
   const writing = events.findLast((e) => e.type !== 'grade' && e.type !== 'session')?.type === 'recap'
   const first = events[0]
   const article =
@@ -271,6 +331,7 @@ export function Lesson({ state, home, read }: { state: State; home: () => void; 
   return (
     <Home value={homeOf(state.frames, state.rel)}>
     <Recall value={recall}>
+    <Terms value={terms}>
       <main className={shown ? 'lesson beside' : 'lesson'}>
         {shown && !narrow && (
           <section className="figure" aria-label="Figure">
@@ -279,7 +340,7 @@ export function Lesson({ state, home, read }: { state: State; home: () => void; 
                 Back to “{newest?.title}”
               </button>
             )}
-            {shown.type === 'figure' ? <Panel key={shown.id} fig={shown} events={events} /> : <Working sum={shown} />}
+            {shown.type === 'figure' ? <Panel key={shown.id} fig={shown} events={events} /> : <Working key={events.indexOf(shown)} sum={shown} />}
           </section>
         )}
         <section className="side" aria-label="Lesson">
@@ -322,11 +383,15 @@ export function Lesson({ state, home, read }: { state: State; home: () => void; 
             <Reply
               stop={stop}
               off={!!gone || writing}
+              below={below}
+              away={away}
+              show={() => talk.current?.querySelector('.question.now')?.scrollIntoView({ block: 'end', behavior: still.matches ? 'auto' : 'smooth' })}
               problem={gone || (ignored && 'Your reply is saved, but Claude isn’t listening. In the terminal, ask it to carry on.')}
             />
           )}
         </section>
       </main>
+    </Terms>
     </Recall>
     </Home>
   )

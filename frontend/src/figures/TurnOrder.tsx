@@ -17,7 +17,7 @@ export function TurnOrder({ fig, still, open }: { fig: Figure; still: boolean; o
   let y = 44
 
   return (
-    <svg viewBox={`0 0 ${WIDE} ${44 + who.length * ROW + who.filter((a) => a.note).length * 38 + 66}`} preserveAspectRatio="xMinYMin" role="group" aria-label={`Turn order. ${who[now]!.name} is acting`}>
+    <svg viewBox={`0 0 ${WIDE} ${44 + who.length * ROW + who.filter((a) => a.note).length * 38 + 66}`} role="group" aria-label={`Turn order. ${who[now]!.name} is acting`}>
       <text x={0} y={20} fontSize={20} fontWeight={700} fill={ink.light}>
         Round {draw.round ?? 1}
       </text>

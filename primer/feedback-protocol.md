@@ -46,6 +46,7 @@ This is the routine version of what currently happens by luck. The existing "lea
 Update each touched marker in `topic-index.md`: adjust the depth description, set `[confidence]`, append the evidence. Confidence moves **both ways**, and the direction matters more than the level:
 
 - **Up** — a clean answer raises it; **the learner correcting a Primer error** raises it most, because it demonstrates mastery beyond passive recall.
+- **Their own word on it** (browser lessons) — an answer marked as a guess raises nothing, even when it is right, until they can give the reason. A wrong answer marked as sure lowers confidence further than an unmarked one, and gets a calibration-log entry.
 - **Down** — stumbling on something the marker claimed was solid, needing heavy narrowing to engage, or **missing a cold retrieval prompt in `/primer review`** (see *External anchor* below) lowers it. A downgrade is not a failure to hide; it is the loop working.
 
 A marker that only ever goes up is the warning sign in *Profile rot* — see the decay rule next.

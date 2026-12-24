@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ask, useIgnored, type Figure, type Front as Lists, type State } from './link'
+import { ask, useAway, useIgnored, type Figure, type Front as Lists, type State } from './link'
 import { Home, homeOf } from './figures'
 import { Article } from './Words'
 
@@ -43,6 +43,7 @@ export function Front({ state, resume, read }: { state: State; resume: () => voi
   const [problem, setProblem] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   const ignored = useIgnored(state.unheard)
+  const away = useAway(state, !state.folder && !state.unheard)
 
   useEffect(() => {
     ask<Lists>('/front').then(setLists, (e: Error) => setProblem(e.message))
@@ -102,6 +103,7 @@ export function Front({ state, resume, read }: { state: State; resume: () => voi
         )}
         <section className="start" aria-labelledby="start">
           <h2 id="start">Learn something new</h2>
+          {away && <p className="away">Claude has stepped away. You can still choose. Then ask it to carry on in the terminal.</p>}
           <form
             onSubmit={(e) => {
               e.preventDefault()

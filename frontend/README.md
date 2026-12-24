@@ -21,6 +21,10 @@ Commit the built files with the source. CI rebuilds them and fails if they diffe
 | `src/Words.tsx` | Markdown from Claude. Raw HTML never runs |
 | `src/style.css` | The look, "Night table", and its light version. Yellow marks what matters now, green is the learner's. Figure colors are in `src/figures/ink.tsx`; keep the two in step |
 
+## Checking it
+
+`python3 frontend/checks/run.py` drives the real server and page in a browser, with a script as the tutor. It needs `pip install playwright && playwright install chromium`, or `PRIMER_BROWSER=/path/to/a/browser`. Name checks to run only those, such as `run.py helps connection`. `PRIMER_SHOTS` chooses where the pictures go.
+
 ## Adding a figure
 
 1. In `tools/primer_figures.py`, add its fields to `KINDS`, its checks to `problems`, its numbers to `table` and its one-line description to `said`.

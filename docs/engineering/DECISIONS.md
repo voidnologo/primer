@@ -6,6 +6,20 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0041 · 2026-12-24 · The page keeps one address per machine, says who is listening, and lets the learner say how sure they are
+
+**Decision:** The first `serve` on a machine writes its port and key to `~/.cache/primer/address.json`, readable only by that user. Later ones reuse them. If the port is taken, that page gets a new address for its own lifetime. The server tells the page when a session is waiting, and the page says so when it is the learner's turn and nobody has been waiting for 40 seconds. A reply may carry `guessing` or `sure`.
+
+**Why one address.** Every restart used to strand the open tab: it kept retrying an address that no longer existed. Now it finds the page again, with half-typed words still in the box. Because a tab now outlives updates, it reloads itself when the server has a different build.
+
+**Cost accepted.** The key used to live as long as one page and now lasts until the file is deleted. It never leaves the machine, and requests from other websites are still refused by host and origin. While primer is stopped, another program on the same machine could take the port and be sent the key by a waiting tab. A program running as the learner could read the lessons anyway; on a machine shared with people you don't trust, delete the file between lessons.
+
+**Why 40 seconds.** Sessions stop waiting every nine minutes and start again a few seconds later. A shorter limit would raise false alarms.
+
+**Why sureness is optional and unprompted.** A right guess and a right answer look the same in the record, and the learner model should not treat them alike. Asking every time would turn a conversation into a form.
+
+---
+
 ## D-0040 · 2026-12-24 · Models are drawn as SVG without a 3D library, and there is a light look
 
 **Decision:** The `model` figure builds objects from convex solids in `tools/primer_solids.py`. The page turns, slices and orders the faces itself and draws them as SVG. A light look can be switched on beside the save status. Dark stays the default.

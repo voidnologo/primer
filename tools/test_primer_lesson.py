@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import queue
 import signal
 import subprocess
 import sys
@@ -368,6 +369,51 @@ class TestRunning(Case):
         self.assertEqual(self.ask("/reply", {"id": "s1", "text": "you lose the cover"})[0], 200)
         waiting.join()
         self.assertEqual(heard["r"].stdout, "LEARNER: you lose the cover\n")
+
+    def test_a_restart_keeps_the_address_so_an_open_tab_finds_it(self):
+        proc = self.begin()
+        was = self.host, self.token
+        proc.terminate()
+        proc.wait()
+        self.serve("--lesson", self.folder, session="sess-2")
+        self.assertEqual((self.host, self.token), was)
+        self.assertEqual((self.root / "xdg/primer/address.json").stat().st_mode & 0o777, 0o600)
+        self.serve(session="sess-3")                 # the usual address is busy
+        self.assertNotEqual(self.host, was[0])
+        self.assertNotEqual(self.token, was[1])
+
+    def test_a_damaged_address_is_replaced(self):
+        kept = self.root / "xdg/primer/address.json"
+        kept.parent.mkdir(parents=True)
+        for bad in ("{", "[]", '{"port": 80, "token": "x"}'):
+            kept.write_text(bad)
+            proc = self.serve()
+            self.assertEqual(self.ask("/front")[0], 200)
+            proc.terminate()
+            proc.wait()
+            self.assertEqual(json.loads(kept.read_text())["token"], self.token)
+
+    def test_how_sure_they_were_reaches_the_tutor_and_the_record(self):
+        self.begin()
+        self.tool("send", json.dumps(STOP), "--timeout", "0")
+        self.assertEqual(self.ask("/reply", {"id": "s1", "text": "x", "sure": "very"})[0], 400)
+        self.assertEqual(self.ask("/reply", {"id": "s1", "text": "you lose it", "sure": "guessing"})[0], 200)
+        self.assertEqual(self.tool("wait").stdout, "LEARNER: you lose it\nLEARNER said that was a guess\n")
+        self.assertIn("that was a guess", self.tool("status").stdout)
+        self.tool("send", json.dumps({**STOP, "id": "s2"}), "--timeout", "0")
+        self.ask("/reply", {"id": "s2", "text": "yes"})
+        self.assertEqual(self.tool("wait").stdout, "LEARNER: yes\n")
+
+    def test_the_page_is_told_whether_anyone_is_listening(self):
+        server = self.server(self.lesson(self.root, STOP))
+        told = queue.Queue()
+        with server.changed:
+            server.pages.append(told)
+            self.assertFalse(server.start_over()["listening"])
+            server.listener(+1), server.listener(+1), server.listener(-1)
+            self.assertTrue(server.start_over()["listening"])
+            server.listener(-1)
+        self.assertEqual([json.loads(told.get_nowait())["yes"] for _ in range(told.qsize())], [True, False])
 
     def test_stopping_the_page_commits_the_lesson(self):
         proc = self.begin()
