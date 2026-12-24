@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Primer lesson, turn order</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<style>
+body{margin:0;background:#0F2F3A}
+a{color:#FFD166}a:hover{color:#FFE3A1}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid #FFD166;outline-offset:3px}
+textarea::placeholder{color:#A9C3C6}
+.die{transition:transform .25s,opacity .25s}
+.bar{transition:background-color .2s}
+@media (prefers-reduced-motion:reduce){.die,.bar{transition:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; background: #0F2F3A; color: #EAF3F1; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size: 19px; line-height: 1.55">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 20px 36px">
+    <div style="display: flex; align-items: baseline; gap: 16px">
+      <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 26px; color: #FFD166">Primer</span>
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 500; font-size: 22px">How Coriolis works</h1>
+    </div>
+    <ol aria-label="Lesson path" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 16px; color: #A9C3C6">
+      <li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #7FD1C3"></span>Dice pools</li>
+      <li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #7FD1C3"></span>Your odds</li>
+      <li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #7FD1C3"></span>Praying</li>
+      <li aria-current="step" style="display: flex; align-items: center; gap: 8px; color: #EAF3F1; font-weight: 600"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #FFD166"></span>Turn order</li>
+      <li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 1px solid #A9C3C6"></span>Actions</li>
+    </ol>
+    <span style="font-size: 16px; color: #A9C3C6">Saved just now</span>
+  </header>
+
+  <main style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 0 20px 20px">
+    <section aria-label="Figure" style="flex: 1.35 1 560px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 32px 36px; background: #0A2029; border-radius: 28px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px">
+        <div>
+          <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.15">Highest die acts first, all fight long</h2>
+          <p style="margin: 8px 0 0; color: #A9C3C6">You get three action points every turn.</p>
+        </div>
+        <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 24px; color: #FFD166">Round {{ round }}</p>
+      </div>
+      <ol style="flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px">
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+          <li aria-current="{{ r.now }}" class="bar" style="display: flex; align-items: center; gap: 22px; padding: {{ r.pad }}; border-radius: 22px; background: {{ r.bg }}">
+            <span role="img" aria-label="{{ r.rolled }}" style="flex: none; position: relative; width: 58px; height: 58px; border-radius: 14px; background: {{ r.die }}">
+              <sc-for list="{{ r.pips }}" as="p" hint-placeholder-count="4"><span style="position: absolute; left: {{ p.x }}; top: {{ p.y }}; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #0A2029"></span></sc-for>
+            </span>
+            <span style="flex: 1 1 150px; min-width: 0"><b style="display: block; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 23px; line-height: 1.2; color: {{ r.ink }}">{{ r.name }}</b><span style="font-size: 16px; color: {{ r.quiet }}">{{ r.side }}</span></span>
+            <span style="flex: 0 0 330px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{ r.acts }}" as="a" hint-placeholder-count="2"><span style="grid-column: span {{ a.cost }}; box-sizing: border-box; min-height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 2px {{ a.line }}; background: {{ a.bg }}; color: {{ a.ink }}; font-size: 17px; font-weight: 600">{{ a.name }}</span></sc-for>
+            </span>
+          </li>
+        </sc-for>
+      </ol>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px">
+        <p style="margin: 0; font-size: 16px; color: #A9C3C6">A wide block costs more points. A dashed one is still unspent.</p>
+        <button type="button" onClick="{{ next }}" style="min-height: 48px; padding: 0 24px; border: 0; border-radius: 16px; background: #7FD1C3; color: #0A2029; font-weight: 600">Next turn</button>
+      </div>
+    </section>
+
+    <section aria-label="Lesson" style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 24px 20px 0">
+      <p style="margin: 0">Everyone rolls one die when the fight starts, and you act from highest to lowest. You keep that place every round, unless something in the fight moves you.</p>
+      <p style="margin: 0; font-weight: 600; color: #C9E4DE">Samira rolled a six. What does going first get her?</p>
+      <p style="margin: 0; align-self: flex-end; max-width: 80%; padding: 12px 18px; border-radius: 20px 20px 4px 20px; background: #7FD1C3; color: #0A2029">She can shoot before anyone shoots back.</p>
+      <p style="margin: 0">Yes, and she can sprint to a better spot first. A short sprint costs <strong style="color: #FFD166">one point</strong> and a normal shot costs two, so she can do both in a single turn.</p>
+      <h2 style="margin: 6px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.25">The raider captain shot and has one point left. Why might keeping it be smart?</h2>
+      <form style="display: flex; align-items: flex-end; gap: 10px; padding: 10px; border-radius: 24px; background: #1B4754">
+        <textarea aria-label="Your reply" rows="2" placeholder="Type your answer" style="flex: 1; min-width: 0; box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: 14px; resize: none; background: transparent; color: #EAF3F1; font: inherit"></textarea>
+        <button type="button" style="min-height: 48px; padding: 0 24px; border: 0; border-radius: 16px; background: #FFD166; color: #0A2029; font-weight: 600">Send</button>
+      </form>
+      <div style="display: flex; flex-wrap: wrap; gap: 0 28px; padding: 0 12px">
+        <button type="button" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #A9C3C6; font-size: 16px">Explain it another way</button>
+        <button type="button" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #A9C3C6; font-size: 16px">Take a side path</button>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { t: 1 }; }
+  renderVals() {
+    const L = '26%', M = '50%', R = '74%', at = { 1: [[M, M]], 2: [[L, L], [R, R]], 3: [[L, L], [M, M], [R, R]], 4: [[L, L], [R, L], [L, R], [R, R]], 5: [[L, L], [R, L], [M, M], [L, R], [R, R]], 6: [[L, L], [R, L], [L, M], [R, M], [L, R], [R, R]] };
+    const who = [
+      { name: 'Samira', side: 'Your crew', die: 6, acts: [['Sprint', 1], ['Shoot', 2]] },
+      { name: 'Raider captain', side: 'Raiders', die: 5, acts: [['Shoot', 2], ['', 1]] },
+      { name: 'Idris', side: 'Your crew', die: 4, acts: [['Sprint', 1], ['Take cover', 1], ['', 1]] },
+      { name: 'Raider gunner', side: 'Raiders', die: 2, acts: [['Shoot', 2], ['Take cover', 1]] },
+      { name: 'Noor', side: 'Your crew', die: 1, acts: [['Shoot', 2], ['', 1]] }];
+    const i = this.state.t % who.length;
+    const rows = who.map((w, k) => { const now = k === i, done = k < i, crew = w.side === 'Your crew'; return {
+      name: w.name, side: w.side + (now ? ', acting now' : done ? ', done' : ''), now: now ? 'step' : 'false', rolled: 'Rolled ' + w.die, pips: at[w.die].map(([x, y]) => ({ x, y })),
+      die: now ? '#FFD166' : done ? '#6F8F95' : '#EAF3F1', bg: now ? '#1B4754' : 'transparent', pad: now ? '16px 18px' : '6px 18px', ink: now ? '#FFD166' : done ? '#A9C3C6' : '#EAF3F1', quiet: '#A9C3C6',
+      acts: (now || done ? w.acts : [['', 1], ['', 1], ['', 1]]).map(([name, cost]) => ({ name: name || 'Unspent', cost, line: name && (now || done) ? 'solid transparent' : 'dashed #5E8791', bg: name && (now || done) ? (now ? (crew ? '#7FD1C3' : '#FFA58F') : '#24596A') : 'transparent', ink: name && now ? '#0A2029' : name && done ? '#EAF3F1' : '#A9C3C6' })) .map((a) => now || done ? a : { ...a, name: '' }) }; });
+    return { rows, round: Math.floor(this.state.t / who.length) + 1, next: () => this.setState((s) => ({ t: s.t + 1 })) };
+  }
+}
+</script>
+</body>
+</html>
