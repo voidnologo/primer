@@ -15,7 +15,15 @@ Commit the built files with the source. CI rebuilds them and fails if they diffe
 | `src/link.ts` | The connection to the server and the shapes it sends |
 | `src/Front.tsx` | The front page and the article reader |
 | `src/Lesson.tsx` | The lesson: figure panel, conversation, reply box |
+| `src/figures/` | The figure library: one file per kind, drawn as plain SVG |
 | `src/Words.tsx` | Markdown from Claude. Raw HTML never runs |
 | `src/style.css` | The look, "Night table". Yellow marks what matters now, green is the learner's |
+
+## Adding a figure
+
+1. In `tools/primer_figures.py`, add its fields to `KINDS`, its checks to `problems`, its numbers to `table` and its one-line description to `said`.
+2. Draw it in `src/figures/`, taking numbers from `fig.table`. Use the colors in `ink.tsx` and write every size and color on the shape, because the same drawing is saved as a file with no stylesheet.
+3. Leave out controls when `still` is true, and show "?" for hidden parts until `open`.
+4. Add it to `library` in `src/figures/index.tsx`, and to the table in `primer/browser.md`.
 
 The page holds no state worth losing. It draws the lesson from the record, and every reply is on disk before it shows as sent.
