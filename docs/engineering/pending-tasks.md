@@ -4,7 +4,7 @@ Live checklist for primer engineering. `session-end` checks off / prunes complet
 
 ## Next Up
 
-- [ ] **Teach one real lesson through the browser page** (Proposal 0006, step 5). Everything after it depends on what that shows.
+- [ ] **Teach one real lesson through the current browser page** (Proposal 0006, step 5). One was completed on the plain step 1 page; the page with figures has not been tried. Everything after it depends on what that shows.
 
 - [ ] **Run a real intake** (`/primer init`) to replace the generic migrated profile with a rich, evidence-backed one in primer-data.
 - [ ] Confirm `session-start`/`session-end` skills match the house style after first real use.
@@ -144,6 +144,8 @@ See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 - [ ] **5. A real lesson, taught through the page, across two machines. Do this first.** What to watch for is in `continuation.md`.
 - [ ] 7b. After step 5 holds up: make the browser the default for `/primer <topic>`; retire the Python graphics (`primer_view.py`, `visuals.md`, `diagramming.md`) and full terminal lessons; keep short text-only terminal lessons with a one-page note. Terminal lessons left unfinished (`*.STATE.md`) don't show on the front page: finish or convert them first.
 - [x] 8. 3D models that can be turned, taken apart and sliced; a light look.
+- [x] The page reconnects by itself and says what went wrong (#38).
+- [ ] After a long answer, the page stops at the learner's own words and the new question can sit below the fold with nothing pointing to it.
 - [ ] Maybe: load the learner's own STL file into a `model`. Ask first whether a labelled photograph would teach better.
 - [ ] The maintainer has not yet seen `boxes`, `map`, `fretboard`, `notation` or `model`, or the light look. Show each once and adjust before building on them.
 - [ ] Contribute flow: `offer` is tested, the `gh` steps in `primer/custom-figures.md` have never been run.
