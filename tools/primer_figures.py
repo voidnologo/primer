@@ -195,18 +195,20 @@ def _turns_table(d: Draw) -> Table:
 
 BOX = {"id": _short(24), "label": _short(40), "note?": _short(60), "tone?": _one_of("plain", "now", "good", "bad")}
 ARROW = {"from": _short(24), "to": _short(24), "label?": _short(30), "dashed?": _yes_no}
-WIDE, BOX_HIGH, ROW_HIGH = 700, 84, 156
+WIDE = 700
+BOX_ROWS = {1: (120, 0), 2: (116, 226), 3: (100, 186)}      # few rows get taller boxes: height, row to row
 
 
 def boxes_place(d: Draw) -> dict[str, list[float]]:
     """Where each box goes: x, y, width, height, in a drawing 700 wide."""
     most = max(len(r) for r in d["rows"])
-    wide = min(210, (WIDE - 56 * (most - 1)) / most)
+    wide = min(240, (WIDE - 56 * (most - 1)) / most)
+    high, step = BOX_ROWS.get(len(d["rows"]), (84, 156))
     place = {}
     for n, row in enumerate(d["rows"]):
         gap = (WIDE - wide * len(row)) / len(row)
         for k, box in enumerate(row):
-            place[box["id"]] = [round(gap / 2 + k * (wide + gap), 1), n * ROW_HIGH + 4, round(wide, 1), BOX_HIGH]
+            place[box["id"]] = [round(gap / 2 + k * (wide + gap), 1), n * step + 4, round(wide, 1), high]
     return place
 
 

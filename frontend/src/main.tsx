@@ -40,7 +40,7 @@ function Look({ changed }: { changed: () => void }) {
 
 const trouble: Partial<Record<Link, string>> = {
   retrying: 'Connection dropped. Reconnecting…',
-  stopped: 'Can’t reach Primer. Anything you sent is saved. In the terminal, run /primer resume for a new link.',
+  stopped: 'Can’t reach Primer. Anything you sent is saved. In the terminal, run /primer resume. This page should reconnect by itself.',
   blocked: 'Primer is running, but this browser keeps dropping the connection. Still trying. If it doesn’t clear, turn off ad blocking for this page.',
   refused: 'This link is out of date. Open the newest one from the terminal.',
 }

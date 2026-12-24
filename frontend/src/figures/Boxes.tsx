@@ -11,8 +11,8 @@ function edge([x, y, w, h]: Spot, dx: number, dy: number): [number, number] {
   return [x + w / 2 + dx * t, y + h / 2 + dy * t]
 }
 
-function twoLines(label: string, room: number): string[] {
-  if (reach(label, 18) <= room) return [label]
+function twoLines(label: string, size: number, room: number): string[] {
+  if (reach(label, size) <= room) return [label]
   const words = label.split(' ')
   let best = [label]
   let least = Infinity
@@ -36,7 +36,7 @@ export function Boxes({ fig, still, open }: { fig: Figure; still: boolean; open:
   const before = trace[at - 1]
 
   return (
-    <svg viewBox={`0 0 ${WIDE} ${tall}`} preserveAspectRatio="xMinYMin" role="group" aria-label={draw.arrows.map((a) => `${name(a.from)} to ${name(a.to)}`).join(', ')}>
+    <svg viewBox={`0 0 ${WIDE} ${tall}`} role="group" aria-label={draw.arrows.map((a) => `${name(a.from)} to ${name(a.to)}`).join(', ')}>
       {draw.arrows.map((a, i) => {
         const [from, to] = [place[a.from]!, place[a.to]!]
         let dx = to[0] + to[2] / 2 - from[0] - from[2] / 2
@@ -70,10 +70,11 @@ export function Boxes({ fig, still, open }: { fig: Figure; still: boolean; open:
       })}
       {draw.rows.flat().map((b) => {
         const [x, y, w, h] = place[b.id]!
+        const big = h > 90 ? 23 : 19
         const secret = !open && !!draw.hide?.includes(b.id)
         const [fill, words] = tones()[b.id === here ? 'now' : (b.tone ?? 'plain')]
-        const lines = secret ? ['?'] : twoLines(b.label, w - 16)
-        const size = secret ? 34 : Math.min(...lines.map((l) => fit(l, 19, w - 16)))
+        const lines = secret ? ['?'] : twoLines(b.label, big - 1, w - 16)
+        const size = secret ? 34 : Math.min(...lines.map((l) => fit(l, big, w - 16)))
         const note = secret ? undefined : b.note
         const first = y + h / 2 + size * 0.35 - ((lines.length - 1) * size * 1.15 + (note ? 18 : 0)) / 2
         return (

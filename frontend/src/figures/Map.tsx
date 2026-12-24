@@ -46,7 +46,7 @@ export function Map({ fig, still, open }: { fig: Figure; still: boolean; open: b
   return (
     <svg
       viewBox={`0 0 ${WIDE} ${keyY + (key.length ? 34 : 8)}`}
-      preserveAspectRatio="xMinYMin"
+     
       role="group"
       aria-label={`Map. ${fig.table.slice(1).map((r) => `${r[0]}${r[1] ? ` in ${r[1]}` : ''}`).join(', ')}`}
     >

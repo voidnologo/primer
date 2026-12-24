@@ -36,7 +36,7 @@ export function DiceOdds({ fig, still, open }: { fig: Figure; still: boolean; op
   const switchAt = WIDE - 300
 
   return (
-    <svg viewBox={`0 0 ${WIDE} ${TALL}`} preserveAspectRatio="xMinYMin" role="group" aria-label={`${dieWord}: ${chance} chance of ${what}`}>
+    <svg viewBox={`0 0 ${WIDE} ${TALL}`} role="group" aria-label={`${dieWord}: ${chance} chance of ${what}`}>
       {[...shown, ...Array<number>(ghosts).fill(0)].map((face, i) => (
         <Die key={i} x={i * (size + 14)} y={14} size={size} sides={sides} face={face || ''} empty={!face} turn={[-5, 3, -2, 6, -4, 2][i % 6]} fill={face >= hit ? ink.light : ink.words} />
       ))}

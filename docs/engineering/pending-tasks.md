@@ -145,7 +145,7 @@ See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 - [ ] 7b. After step 5 holds up: make the browser the default for `/primer <topic>`; retire the Python graphics (`primer_view.py`, `visuals.md`, `diagramming.md`) and full terminal lessons; keep short text-only terminal lessons with a one-page note. Terminal lessons left unfinished (`*.STATE.md`) don't show on the front page: finish or convert them first.
 - [x] 8. 3D models that can be turned, taken apart and sliced; a light look.
 - [x] The page reconnects by itself and says what went wrong (#38).
-- [ ] After a long answer, the page stops at the learner's own words and the new question can sit below the fold with nothing pointing to it.
+- [x] Point to a question that is out of sight, keep one address, say when nobody is listening, hints, clickable words, how sure, larger figures, motion (D-0041).
 - [ ] Maybe: load the learner's own STL file into a `model`. Ask first whether a labelled photograph would teach better.
 - [ ] The maintainer has not yet seen `boxes`, `map`, `fretboard`, `notation` or `model`, or the light look. Show each once and adjust before building on them.
 - [ ] Contribute flow: `offer` is tested, the `gh` steps in `primer/custom-figures.md` have never been run.

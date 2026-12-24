@@ -22,7 +22,7 @@ A book that will teach anyone anything, patiently, for as long as they stay curi
 
 ## What this is
 
-Implemented as a Claude Code skill, primer runs narrative, calibrated lessons against a persistent, evidence-backed learner profile and captures every session as a durable markdown artifact. **Any subject.** Geology, orbital mechanics, how cats regulate body heat, the combat math for a role-playing game you're designing, Italian grammar, distributed systems. The intake interview discovers your ability and decomposes *your* goal; it doesn't assume a curriculum, so there is nothing for the subject to fit into.
+Implemented as a Claude Code skill, primer runs narrative, calibrated lessons against a persistent, evidence-backed learner profile and captures every session as a durable markdown artifact. Lessons can run in the terminal or on [a page in your browser](#lessons-in-your-browser). **Any subject.** Geology, orbital mechanics, how cats regulate body heat, the combat math for a role-playing game you're designing, Italian grammar, distributed systems. The intake interview discovers your ability and decomposes *your* goal; it doesn't assume a curriculum, so there is nothing for the subject to fit into.
 
 Running it takes Claude Code, so that part is technical. What you point it at is not.
 
@@ -63,6 +63,7 @@ cd ~/primer && ./tools/install.sh      # symlinks the repo as the `primer` skill
 ```
 /primer init                # one-time: intake interview, builds your profile
 /primer plate tectonics     # run a lesson on anything you like
+/primer                     # or open primer in your browser and pick from there
 /primer index               # show your topic map
 ```
 
@@ -100,6 +101,19 @@ This is belt-and-suspenders on top of the skill's own rule (the engine still red
 scenarios to canonical analogs). Stack-aware framing comes from your profile and what you say in the
 conversation, never from reading the code.
 
+## Lessons in your browser
+
+`/primer` on its own opens a page on your own machine. It shows unfinished lessons, finished articles, questions due for review, and a box for anything new. Claude Code is still the tutor, so keep that session open while you learn.
+
+- **A conversation beside a large panel.** The panel shows sums and figures you can work with: diagrams, dice odds, turn order, maps, fretboards, music, and 3D models you can turn and take apart. Claude can build a new kind of figure mid-lesson if none of those fit.
+- **Help when you want it.** Ask for a hint, another explanation or a side path. Click a word you asked about to see its meaning again. Mark an answer as a guess or as sure, if you like, and Claude takes that into account.
+- **Hard to lose.** Every step is saved before you see it, and so is a half-typed answer. If the connection drops, the page reconnects and tells you what's wrong. After a restart, a tab you left open normally finds the lesson again.
+- **An article at the end.** Each lesson leaves an article worth rereading in your private repo, with its figures.
+
+The page has a dark and a light look. It loads nothing from the internet and is served only to your own machine. Python is all it needs, on Linux or macOS. Chromium and Brave have been tested; Firefox, Safari and macOS haven't yet.
+
+This is new. `/primer <topic>` still teaches in the terminal unless you ask for the browser.
+
 ## Subcommands
 
 - `/primer` — open primer in your browser: unfinished lessons, past articles, reviews due, or something new
@@ -109,7 +123,7 @@ conversation, never from reading the code.
 - `/primer recalibrate` — deep profile review (a lighter one runs automatically when the evidence warrants it)
 - `/primer review` — interleaved spaced-retrieval warm-up from prior lessons
 - `/primer resume` — pick up an in-progress lesson
-- `/primer view [lesson]` — open a lesson's visual page (figures, faded reveals, explorables)
+- `/primer view [lesson]` — open a terminal lesson's visual page (figures, faded reveals, explorables)
 - `/primer update` — get the latest engine and migrate your data repo (no git knowledge needed)
 - `/primer index` — show topic-index tree with status
 - `/primer profile` — show or update your profile
@@ -124,7 +138,7 @@ You don't have to remember to check. primer looks once a day, at the moment you 
 
 ## Where it runs
 
-primer is a Claude Code skill, so it works anywhere Claude Code reads your local skills: the **terminal CLI**, the **desktop app**, and IDE extensions. The desktop app is the nicer place for the visual layer — the lesson's view page is a local HTML file you click open, so a real browser renders the figures and explorables instead of ASCII in a terminal.
+primer is a Claude Code skill, so it works anywhere Claude Code reads your local skills: the **terminal CLI**, the **desktop app**, and IDE extensions. For figures, use [the browser page](#lessons-in-your-browser). Terminal lessons draw simple figures as text, and `/primer view` opens the full versions as a local HTML file.
 
 Two limits worth knowing. **Cloud and Cowork sessions don't read `~/.claude/skills/`** — they load skills from your claude.ai account, and they can't reach your private data repo or open a `file://` page on your machine, so primer is a local-session tool by design. And **your instance lives on the machine you're on**; syncing it across machines is a `git pull` in your data repo (or `/primer update`, which leaves your data alone but tells you what's missing).
 

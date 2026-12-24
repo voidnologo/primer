@@ -83,12 +83,14 @@ export type Figure = {
   /** Whatever else the server worked out for this kind of figure. */
   extra?: unknown
 }
+/** What a learner may say about their own answer. */
+export type Sure = 'guessing' | 'sure'
 export type Event = { at?: string } & (
   | { type: 'lesson'; title: string; domain: string }
   | { type: 'say'; text: string }
   | { type: 'working'; title: string; lines: Pair[]; result: Pair }
   | { type: 'stop'; id: string; prompt: string }
-  | { type: 'reply'; id: string; text: string }
+  | { type: 'reply'; id: string; text: string; sure?: Sure }
   | { type: 'recap'; items: string[] }
   | { type: 'plan'; parts: string[]; now: string }
   | Figure
@@ -102,9 +104,10 @@ type Sync = { ok: boolean; text: string }
 type Message =
   | Event
   | { type: 'try'; id: string; data: object; n: string }
-  | { type: 'restart'; frames: string; rel: string; events: Event[]; gone: string; sync: Sync; unheard: boolean; folder: string; stills: string[] }
+  | { type: 'restart'; frames: string; rel: string; events: Event[]; gone: string; sync: Sync; unheard: boolean; listening: boolean; build: string; folder: string; stills: string[] }
   | ({ type: 'sync' } & Sync)
   | { type: 'heard'; yes: boolean }
+  | { type: 'listening'; yes: boolean }
   | { type: 'trouble'; text: string }
 
 /**
@@ -125,6 +128,8 @@ export type State = {
   sync: Sync
   /** The learner said or picked something and no Claude session has collected it. */
   unheard: boolean
+  /** A Claude session is waiting for the learner right now. */
+  listening: boolean
   /** The open lesson, or empty on the front page. */
   folder: string
   /** Figures whose still picture is already on disk. */
@@ -161,11 +166,13 @@ export async function ask<T>(path: string, body?: object): Promise<T> {
 function next(s: State, m: Message): State {
   switch (m.type) {
     case 'restart':
-      return { link: 'on', trouble: '', frames: m.frames, rel: m.rel, events: m.events, gone: m.gone, sync: m.sync, unheard: m.unheard, folder: m.folder, stills: m.stills }
+      return { link: 'on', trouble: '', frames: m.frames, rel: m.rel, events: m.events, gone: m.gone, sync: m.sync, unheard: m.unheard, listening: m.listening, folder: m.folder, stills: m.stills }
     case 'sync':
       return { ...s, sync: m }
     case 'heard':
       return { ...s, unheard: !m.yes }
+    case 'listening':
+      return { ...s, listening: m.yes }
     case 'try':
       return { ...s, trying: m }
     case 'trouble':
@@ -195,6 +202,7 @@ export function useLesson(): State {
     gone: '',
     sync: { ok: true, text: '' },
     unheard: false,
+    listening: true,
     folder: '',
     stills: [],
     trouble: '',
@@ -204,6 +212,7 @@ export function useLesson(): State {
     let timer: ReturnType<typeof setTimeout>
     let tries = 0
     let left = false
+    let build = ''
     // The browser gives up for good after some failures, so the page does its own retrying.
     const open = () => {
       source = new EventSource('/events?t=' + encodeURIComponent(token))
@@ -211,7 +220,13 @@ export function useLesson(): State {
       source.onmessage = (m) => {
         clearTimeout(timer)
         tries = 0
-        set((s) => next(s, JSON.parse(m.data)))
+        const message: Message = JSON.parse(m.data)
+        if (message.type === 'restart') {
+          // The address outlives an update, so this tab may be older than the server it has found again.
+          if (build && build !== message.build) return location.reload()
+          build = message.build
+        }
+        set((s) => next(s, message))
       }
       source.onerror = failed
     }
@@ -233,14 +248,20 @@ export function useLesson(): State {
   return state
 }
 
-/** True once something has gone uncollected long enough that Claude is clearly not listening. */
-export function useIgnored(unheard: boolean): boolean {
-  const [ignored, set] = useState(false)
+/** True once something has been so for this long without a break. */
+function useLasting(so: boolean, ms: number): boolean {
+  const [long, set] = useState(false)
   useEffect(() => {
     set(false)
-    if (!unheard) return
-    const timer = setTimeout(set, 8000, true)
+    if (!so) return
+    const timer = setTimeout(set, ms, true)
     return () => clearTimeout(timer)
-  }, [unheard])
-  return ignored
+  }, [so, ms])
+  return long && so
 }
+
+/** Something the learner sent has gone uncollected long enough that Claude is clearly not listening. */
+export const useIgnored = (unheard: boolean) => useLasting(unheard, 8000)
+
+/** It is the learner's turn and nobody is waiting for them. Sessions stop briefly between waits, so allow for that. */
+export const useAway = (state: State, theirTurn: boolean) => useLasting(state.link === 'on' && theirTurn && !state.listening, 40_000)
