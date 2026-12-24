@@ -43,6 +43,15 @@ def make_remote(root: Path, repo: Path) -> Path:
     return bare
 
 
+def two_machines(root: Path) -> tuple[Path, Path]:
+    repo = make_repo(root)
+    git(root, "clone", "-q", str(make_remote(root, repo)), "other")
+    for key, value in (("user.email", "t@example.com"), ("user.name", "t"), ("commit.gpgsign", "false")):
+        git(root / "other", "config", key, value)
+    (root / "other" / "learner").mkdir(exist_ok=True)
+    return repo, root / "other"
+
+
 class TestSync(unittest.TestCase):
     def test_a_lesson_and_its_state_are_committed_and_pushed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -130,6 +139,63 @@ class TestSync(unittest.TestCase):
             self.assertIn("safe locally", str(ctx.exception))
             self.assertIn("learner/log.md",
                           git(repo, "show", "--name-only", "--format=", "HEAD").stdout)
+
+    def test_a_commit_stranded_by_a_failed_push_goes_up_next_time(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            repo = make_repo(root)
+            bare = make_remote(root, repo)
+            bare.rename(root / "away.git")
+            (repo / "learner" / "log.md").write_text("entry\n")
+            with self.assertRaises(ps.SyncError):
+                ps.sync(repo)
+            (root / "away.git").rename(bare)
+            self.assertTrue(any("pushed" in line for line in ps.sync(repo)))
+            self.assertIn("learner/log.md", git(bare, "ls-tree", "-r", "--name-only", "HEAD").stdout)
+
+    def test_the_other_machines_work_comes_in_with_nothing_of_ours_to_send(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo, other = two_machines(Path(d))
+            (other / "learner" / "profile.md").write_text("theirs\n")
+            ps.sync(other)
+            ps.sync(repo)
+            self.assertEqual((repo / "learner" / "profile.md").read_text(), "theirs\n")
+
+    def test_log_lines_from_both_machines_are_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo, other = two_machines(Path(d))
+            (repo / "learner" / "log.md").write_text("start\n")
+            ps.sync(repo), ps.sync(other)
+            (repo / "learner" / "log.md").write_text("start\nhere\n")
+            (other / "learner" / "log.md").write_text("start\nthere\n")
+            ps.sync(other), ps.sync(repo)
+            self.assertEqual(set((repo / "learner" / "log.md").read_text().split()), {"start", "here", "there"})
+
+    def test_a_real_clash_in_the_learner_model_stops_and_loses_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo, other = two_machines(Path(d))
+            (repo / "learner" / "profile.md").write_text("mine\n")
+            (other / "learner" / "profile.md").write_text("theirs\n")
+            ps.sync(other)
+            with self.assertRaisesRegex(ps.SyncError, "safe locally"):
+                ps.sync(repo)
+            self.assertEqual((repo / "learner" / "profile.md").read_text(), "mine\n")
+            self.assertEqual(git(repo, "status", "--porcelain").stdout, "")
+
+    def test_what_the_learner_has_staged_elsewhere_is_left_staged(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = make_repo(Path(d))
+            (repo / "scratch.txt").write_text("mine\n")
+            git(repo, "add", "scratch.txt")
+            (repo / "learner" / "log.md").write_text("entry\n")
+            ps.sync(repo, push=False)
+            self.assertNotIn("scratch.txt", git(repo, "show", "--name-only", "--format=", "HEAD").stdout)
+            self.assertIn("A  scratch.txt", git(repo, "status", "--porcelain").stdout)
+
+    def test_a_lesson_folder_is_named_in_the_message(self):
+        msg = ps.default_message(Path("."), ["lessons/rpg/2027-01-05-coriolis/notes/log.md",
+                                             "lessons/rpg/2027-01-05-coriolis/README.md"])
+        self.assertEqual(msg, "lesson: 2027-01-05-coriolis + state")
 
     def test_the_message_names_the_lesson(self):
         # `git log` in the instance should read as a learning history.

@@ -31,3 +31,16 @@ jobs:
         run: python3 tools/test_primer_eval.py
       - name: primer_sync tests
         run: python3 tools/test_primer_sync.py
+      - name: primer_lesson tests
+        run: python3 tools/test_primer_lesson.py
+
+  # Lessons move between Linux and macOS, and both of these lean on the file system.
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python3 tools/test_primer_sync.py
+      - run: python3 tools/test_primer_lesson.py

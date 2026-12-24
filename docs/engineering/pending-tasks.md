@@ -133,10 +133,18 @@ Ranked by severity. F-numbers match the session notes.
 - Possible `/primer config` verb to set N and register without a full recalibrate.
 - Consider a "transfer-confirm" micro-probe in the first lesson that touches an assumed-held skill (closes the Phase-3 transfer assumption).
 
-### Proposal 0005 — learner frontend + animated figures: **[proposed — awaiting scope decision]**
+### Proposal 0006 — lessons in the browser: **[accepted — D-0034]**
 
-See `proposals/0005-learner-frontend-and-animated-figures.md`. Depends on Proposal 0004 Wave V items V1–V3 landing first (V4 moves into 0005 as F4).
+See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 
-- [ ] Decide scope; resolve H1's open question (how a non-technical user authenticates the Agent SDK) before building.
-- [ ] Verify MCP Apps rendering in Claude Desktop on macOS, Windows and Linux before committing to H2.
-- [ ] U4 part 2 can land early: move the review-miss wiring (retention-miss entry + confidence drop) from SKILL.md prose into `primer_state.py`.
+- [x] 1. Lesson record and server: saving, resuming, syncing, two machines.
+- [ ] 2. The page: landing page and side-by-side lesson screen.
+- [ ] 3. Core figures: map, turn order, odds, drawing kit, each with a still version and grades.
+- [ ] 4. The article and its checks.
+- [ ] 5. Coriolis combat taught for real, across two machines.
+- [ ] 6. Custom figures, and offering good ones back to the public engine.
+- [ ] 7. Music and architecture figures; retire the Python graphics and full terminal lessons.
+- [ ] 8. Nice to have: 3D models with layers.
+- [ ] Leave a real session waiting for an hour and see whether it still hears the reply.
+- [ ] From 0005 U4: move the review-miss wiring from SKILL.md prose into `primer_state.py`.
+- [ ] From 0004 V3: the terminal `quorum` figure claims a majority the spec never declares. Moot after step 7.

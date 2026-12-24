@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Primer</title>
+<!-- A plain stand-in, so saving and resuming can be tried by hand. The real page replaces it. -->
+<style>
+:root{color-scheme:light dark}
+body{font:18px/1.55 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:1rem 1.25rem 2rem}
+header{border-bottom:1px solid;padding-bottom:.5rem}h1{font-size:1.25rem;margin:0}#state{font-size:.9rem;margin:.25rem 0 0}
+.stop{font-weight:700}.reply{margin-left:3rem;padding:.6rem .9rem;border:1px solid;border-radius:.5rem;white-space:pre-wrap}
+td{padding:.1rem 1rem .1rem 0;vertical-align:top}form{display:flex;gap:.6rem;margin-top:1.5rem}
+textarea,button{font:inherit}textarea{flex:1;min-width:0;padding:.5rem}#problem{font-weight:700}
+</style>
+</head>
+<body>
+<header><h1 id="title">Primer</h1><p id="state" role="status">Connecting…</p></header>
+<main id="log" role="log"></main>
+<p id="problem" role="alert"></p>
+<form id="form"><textarea id="reply" rows="2" aria-label="Your reply" disabled></textarea><button disabled>Send</button></form>
+<script>
+{
+const $ = (id) => document.getElementById(id), token = location.hash.slice(1), button = document.querySelector('button')
+const ask = (path, body) => fetch(path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'x-primer-token': token } })
+let events = [], gone = '', stop = null, timer
+const make = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e }
+function draw() {
+  const log = $('log'); log.replaceChildren()
+  let open = null, last = ''
+  for (const e of events) {
+    if (e.type !== 'session') last = e.type
+    if (e.type === 'lesson') document.title = $('title').textContent = e.title
+    if (e.type === 'say') log.append(make('p', e.text))
+    if (e.type === 'stop') { log.append(make('p', e.prompt, 'stop')); open = e.id }
+    if (e.type === 'reply') { log.append(make('p', e.text, 'reply')); open = null }
+    if (e.type === 'recap') { const u = make('ul', ''); e.items.forEach((i) => u.append(make('li', i))); log.append(u) }
+    if (e.type === 'working') { log.append(make('p', e.title)); const t = make('table', ''); for (const r of [...e.lines, e.result]) { const row = t.insertRow(); r.forEach((c) => row.insertCell().textContent = c) } log.append(t) }
+  }
+  if (gone) open = null
+  if (!open && !gone) log.append(make('p', last === 'end' ? 'Lesson finished.' : 'Thinking…'))
+  if (open !== stop) { stop = open; $('reply').value = ''; if (open) ask('/draft?id=' + open).then((r) => r.json()).then((d) => { if (stop === open && !$('reply').value) $('reply').value = d.text }) }
+  $('reply').disabled = button.disabled = !open
+  $('problem').textContent = gone
+  scrollTo(0, document.body.scrollHeight)
+}
+const source = new EventSource('/events?t=' + encodeURIComponent(token))
+source.onmessage = (m) => {
+  const e = JSON.parse(m.data)
+  if (e.type === 'sync') { $('state').textContent = e.text; return }
+  if (e.type === 'restart') { events = e.events; gone = e.gone; $('state').textContent = e.sync.text } else events.push(e)
+  draw()
+}
+source.onerror = () => { $('state').textContent = 'Disconnected. Everything so far is saved. Run /primer resume to carry on.' }
+$('reply').oninput = () => { clearTimeout(timer); const id = stop, text = $('reply').value; timer = setTimeout(() => ask('/draft', { id, text }).catch(() => {}), 300) }
+$('form').onsubmit = async (e) => {
+  e.preventDefault(); const text = $('reply').value.trim(); if (!stop || !text) return
+  clearTimeout(timer); button.disabled = true; $('problem').textContent = ''
+  try { const r = await ask('/reply', { id: stop, text }); if (!r.ok) throw Error((await r.json()).error) }
+  catch (x) { button.disabled = false; $('problem').textContent = x instanceof TypeError ? 'Not sent: the lesson page has stopped. Your reply is still here.' : 'Not saved: ' + x.message }
+}
+$('reply').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit() } }
+}
+</script>
+</body>
+</html>
