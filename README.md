@@ -102,6 +102,7 @@ conversation, never from reading the code.
 
 ## Subcommands
 
+- `/primer` — open primer in your browser: unfinished lessons, past articles, reviews due, or something new
 - `/primer init` — first-time setup: intake interview, builds your profile
 - `/primer <topic>` — start an interactive lesson
 - `/primer next` — suggest what to learn next
@@ -113,6 +114,7 @@ conversation, never from reading the code.
 - `/primer index` — show topic-index tree with status
 - `/primer profile` — show or update your profile
 - `/primer suggest <goal>` — propose a multi-lesson track for a stated goal
+- `/primer help` — list these commands
 
 ## Staying up to date
 

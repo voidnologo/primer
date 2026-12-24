@@ -44,3 +44,19 @@ jobs:
           python-version: "3.13"
       - run: python3 tools/test_primer_sync.py
       - run: python3 tools/test_primer_lesson.py
+
+  # The built page is committed so learners never need Node. This proves it came from the source.
+  page:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: git diff --exit-code --stat -- ../tools

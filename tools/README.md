@@ -15,7 +15,7 @@ Helper scripts for primer. All are self-contained (no third-party installs).
 | `primer_update.py` | **Self-update** — check for a newer engine, fast-forward it, and migrate the learner's instance (add state files a newer engine expects). |
 | `test_primer_update.py` | Unit tests for `primer_update.py`. Run: `python3 tools/test_primer_update.py`. |
 | `primer_lesson.py` | **Browser lessons** — runs the local lesson page, saves every step before showing it, picks unfinished lessons back up, and syncs in the background. Linux and macOS. |
-| `lesson_page.html` | The plain page `primer_lesson.py` serves for now. |
+| `lesson_page.html` | The page `primer_lesson.py` serves. **Built from `frontend/`; edit it there.** License notices for what is built in are in `lesson_page.licenses.txt`. |
 | `test_primer_lesson.py` | Unit tests for `primer_lesson.py`. Run: `python3 tools/test_primer_lesson.py`. |
 | `primer_eval.py` | **Sycophancy eval scorer** — pressure-resolved failure rates over the trap set in `evals/sycophancy/`. Tests a non-negotiable that used to be untested. |
 | `test_primer_eval.py` | Unit tests for `primer_eval.py`. Run: `python3 tools/test_primer_eval.py`. |

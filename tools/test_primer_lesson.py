@@ -350,6 +350,85 @@ class TestRunning(Case):
         self.assertIn("one of", self.tool("send", json.dumps([SAY, {"type": "nope"}])).stderr)
         self.assertNotIn(SAY["text"], self.tool("status").stdout)
 
+    def later(self, *args, **kw):
+        """Run a command that waits, and give back a way to collect what it printed."""
+        got = {}
+        t = threading.Thread(target=lambda: got.update(r=self.tool(*args, **kw)))
+        t.start()
+        time.sleep(0.4)
+        return lambda: (t.join(20), got["r"])[1]
+
+    def test_a_new_lesson_picked_on_the_front_page(self):
+        self.serve()
+        front = json.loads(self.ask("/front")[1])
+        self.assertEqual((front["unfinished"], front["articles"], front["due"]), ([], [], 0))
+        heard = self.later("wait")
+        self.assertEqual(self.ask("/pick", {"kind": "new", "text": "zone control"})[0], 200)
+        self.assertIn("something new: zone control", heard().stdout)
+        self.assertIn("Use `open`", self.tool("send", json.dumps(SAY)).stderr)
+        self.assertEqual(self.tool("open", "--domain", "rpg", "--title", "Zone control").returncode, 0)
+        self.assertEqual(self.tool("send", json.dumps(SAY)).returncode, 0)
+        self.assertIn(SAY["text"], self.tool("status").stdout)
+        self.assertTrue(json.loads(self.ask("/front")[1])["unfinished"][0]["here"])
+
+    def test_changing_to_another_unfinished_lesson_mid_question(self):
+        self.begin()
+        first = self.folder
+        self.tool("send", json.dumps(STOP), "--timeout", "0")
+        self.assertEqual(self.tool("open", "--domain", "bass", "--title", "Intervals").returncode, 0)
+        self.tool("send", json.dumps({**STOP, "prompt": "How far is A to E?"}), "--timeout", "0")
+        heard = self.later("wait")
+        self.assertEqual(self.ask("/pick", {"kind": "lesson", "folder": first})[0], 200)
+        self.assertIn(f"--lesson {first}", heard().stdout)
+        self.tool("open", "--lesson", first)
+        self.assertIn("What happens if you move?", self.tool("status").stdout)
+        self.assertEqual(self.tool("list").stdout.count("waiting for the learner"), 2)
+        self.assertEqual(self.ask("/pick", {"kind": "lesson", "folder": "/etc"})[0], 409)
+
+    def test_what_is_said_while_no_session_listens_is_handed_over_later(self):
+        self.begin()
+        self.tool("send", json.dumps(STOP), "--timeout", "0")
+        gone = subprocess.Popen([sys.executable, str(TOOL), "--data-dir", str(self.data), "--session", "sess-1", "wait"],
+                                env=self.env, stdout=subprocess.PIPE)
+        time.sleep(0.5)
+        gone.kill()
+        gone.communicate()
+        time.sleep(1.5)
+        self.ask("/reply", {"id": "s1", "text": "you lose it"})
+        self.ask("/pick", {"kind": "review"})
+        got = self.tool("wait").stdout
+        self.assertIn("LEARNER: you lose it", got)
+        self.assertIn("due for review", got)
+        self.assertNotIn("PICKED", self.tool("wait", "--timeout", "0").stdout)
+
+    def test_the_shelf_holds_finished_work_and_opens_nothing_else(self):
+        old = self.data / "lessons" / "docker"
+        old.mkdir(parents=True)
+        (old / "2026-01-02-layers.md").write_text("# Image layers\n\nText.\n")
+        (old / "2026-01-03-half.STATE.md").write_text("# Half done\n")
+        (self.data / "learner").mkdir(exist_ok=True)
+        (self.data / "learner" / "review-queue.md").write_text(
+            "- due:2026-01-01 | int:1 | ef:2.50 | reps:0 | docker | Q:: q | A:: the answer\n")
+        self.begin()
+        (Path(self.folder) / "README.md").write_text("# Not finished\n")
+        status, raw = self.ask("/front")
+        front = json.loads(raw)
+        self.assertEqual([a["title"] for a in front["articles"]], ["Image layers"])
+        self.assertEqual(front["due"], 1)
+        self.assertNotIn("the answer", raw)
+        self.assertIn("Text.", self.ask("/article?path=" + front["articles"][0]["path"])[1])
+        for path in ("learner/review-queue.md", "../../etc/passwd", "/etc/passwd"):
+            self.assertEqual(self.ask("/article?path=" + path)[0], 404, path)
+
+    def test_a_review_needs_no_article_and_a_finished_lesson_stays_finished(self):
+        self.serve()
+        self.tool("open", "--domain", "review", "--title", "Review")
+        folder = self.tool("list").stdout.split("folder: ")[1].splitlines()[0]
+        self.tool("send", json.dumps(SAY))
+        self.assertEqual(self.tool("finish").returncode, 0)
+        self.assertIn("finished", self.tool("open", "--lesson", folder).stderr)
+        self.assertEqual(json.loads(self.ask("/front")[1])["articles"], [])
+
     def test_only_our_page_may_reply(self):
         self.begin()
         self.tool("send", json.dumps(STOP), "--timeout", "0")
@@ -357,6 +436,8 @@ class TestRunning(Case):
         for bad in ({"x-primer-token": "wrong"}, {"origin": "http://evil.test"}, {"host": "evil.test"}):
             self.assertEqual(self.ask("/reply", body, **bad)[0], 403, bad)
         self.assertEqual(self.ask("/events?t=wrong")[0], 403)
+        self.assertEqual(self.ask("/front", **{"x-primer-token": "wrong"})[0], 403)
+        self.assertEqual(self.ask("/pick", {"kind": "review"}, origin="http://evil.test")[0], 403)
         self.assertNotIn("LEARNER (", self.tool("status").stdout)
         kept = next((self.root / "xdg/primer/serving").iterdir())
         self.assertEqual(kept.stat().st_mode & 0o777, 0o600)

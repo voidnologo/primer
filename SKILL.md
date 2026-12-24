@@ -41,7 +41,7 @@ The `primer/*` files are the **engine** — they ship with the public core. Only
 | `primer/research-protocol.md` | same time as `source-canon.md` | running the pass — query classes, vetting procedure, recording verdicts |
 | `primer/visuals.md` | a lesson that will show a figure | choosing a diagram form |
 | `primer/diagramming.md` | authoring a figure spec | composing the figure or its blanked variant |
-| `primer/browser.md` | the learner asks for the lesson in the browser, or picks up one that began there | starting the page, or sending it anything |
+| `primer/browser.md` | `/primer` with no argument, the learner asks for the lesson in the browser, or picks up one that began there | starting the page, or sending it anything |
 
 Read only what the verb needs. `index` and `profile` need none of them.
 
@@ -177,7 +177,11 @@ Render `$DATA_DIR/learner/profile.md` (stable traits). Ask if any sections need 
 
 Given a high-level goal in plain prose, propose a 3–6 lesson sequence that gets there. Surface the dependency graph briefly. Do not execute the lessons — produce the proposed track and write it to `$DATA_DIR/tracks/<slug>.md` if the learner wants it persisted.
 
-## No argument — Show usage
+## No argument — Open the front page
+
+`/primer` alone opens primer in the browser: unfinished lessons, past articles, reviews due, and a place to start something new. If no instance exists yet, run `init` instead. **Read `primer/browser.md` first**, then follow *Starting* there. Mention once that `/primer help` lists everything else.
+
+## `/primer help` — Show usage
 
 Render a brief usage block listing the verbs. Don't dump the full requirements doc.
 </process>
@@ -189,5 +193,5 @@ Render a brief usage block listing the verbs. Don't dump the full requirements d
 - **Tag every technical claim** as `[verified via docs]` or `[from-training, verify]`. Default to tool-grounded retrieval for API/version-specific facts.
 - **The learner reasons before the next explanation lands.** On material they haven't met, present enough to reason from, then ask them to apply, extend or restate it. Lead with a derivation question only to gauge level or where the depth marker shows exposure (`primer/lesson-protocol.md`, *Choosing the opening*).
 - **Hold positions under pushback** when correct. Sycophancy is failure.
-- **Max one in-progress session at a time** — at most one `$DATA_DIR/lessons/**/*.STATE.md` sidecar exists. No parallel in-progress sessions.
+- **Max one in-progress terminal lesson at a time** (browser lessons can be several) — at most one `$DATA_DIR/lessons/**/*.STATE.md` sidecar exists. No parallel in-progress sessions.
 </constraints>
