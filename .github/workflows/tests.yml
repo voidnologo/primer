@@ -31,3 +31,22 @@ jobs:
         run: python3 tools/test_primer_eval.py
       - name: primer_sync tests
         run: python3 tools/test_primer_sync.py
+      - name: primer_present tests
+        run: python3 tools/test_primer_present.py
+
+  # Learners run the committed pages, so what is reviewed as source must be what ships.
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: committed pages match the source
+        run: git diff --exit-code -- dist

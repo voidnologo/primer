@@ -10,6 +10,8 @@ Helper scripts for primer. All are self-contained (no third-party installs).
 | `test_primer_state.py` | Unit tests for `primer_state.py`. Run: `python3 tools/test_primer_state.py`. |
 | `primer_view.py` | **Figure templates + the local view page** — renders a lesson artifact's figure specs into a self-contained HTML page, and validates it before the learner sees it. |
 | `test_primer_view.py` | Unit tests for `primer_view.py`. Run: `python3 tools/test_primer_view.py`. |
+| `primer_present.py` | **Browser lessons** — runs the local lesson page, records every beat to disk before showing it, resumes an unfinished lesson, and exports the finished one as a single offline page. Linux and macOS. |
+| `test_primer_present.py` | Unit tests for `primer_present.py`. Run: `python3 tools/test_primer_present.py`. |
 | `primer_sources.py` | **The source ledger** — what has been vetted, what has gone stale, what still needs grounding. Makes the mandatory discovery pass cheaper the more it runs. |
 | `test_primer_sources.py` | Unit tests for `primer_sources.py`. Run: `python3 tools/test_primer_sources.py`. |
 | `primer_update.py` | **Self-update** — check for a newer engine, fast-forward it, and migrate the learner's instance (add state files a newer engine expects). |

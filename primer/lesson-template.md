@@ -19,6 +19,9 @@ machine can resume on another. Write the sidecar as a **self-contained handoff c
 learner answered (Elicit/Probe), where the diagnosis landed, and what's next — not as a scratchpad that leans
 on the live session's in-context memory. Flush it at any natural stopping point before the session ends.
 
+**Browser lessons** also keep `<YYYY-MM-DD>-<lesson-slug>.lesson.jsonl`, the record of every beat and answer.
+It is committed, and unlike the sidecar it is **kept after the lesson ends**: the saved page is drawn from it.
+
 The one thing that does **not** cross machines is the live Claude session transcript itself — the
 conversational turns since the last flush. So cross-machine resume picks up from the last checkpoint written
 into the sidecar, not mid-dialogue. That residual gap is inherent to interactive sessions; the fix is to

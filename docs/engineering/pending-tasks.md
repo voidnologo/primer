@@ -133,10 +133,15 @@ Ranked by severity. F-numbers match the session notes.
 - Possible `/primer config` verb to set N and register without a full recalibrate.
 - Consider a "transfer-confirm" micro-probe in the first lesson that touches an assumed-held skill (closes the Phase-3 transfer assumption).
 
-### Proposal 0005 — learner frontend + animated figures: **[proposed — awaiting scope decision]**
+### Proposal 0005 — learner frontend: **[accepted with revisions, first slice built — D-0034]**
 
-See `proposals/0005-learner-frontend-and-animated-figures.md`. Depends on Proposal 0004 Wave V items V1–V3 landing first (V4 moves into 0005 as F4).
+See *Revision 1* in `proposals/0005-learner-frontend-and-animated-figures.md`.
 
-- [ ] Decide scope; resolve H1's open question (how a non-technical user authenticates the Agent SDK) before building.
-- [ ] Verify MCP Apps rendering in Claude Desktop on macOS, Windows and Linux before committing to H2.
-- [ ] U4 part 2 can land early: move the review-miss wiring (retention-miss entry + confidence drop) from SKILL.md prose into `primer_state.py`.
+- [x] Scope decided: attach to the learner's session; React draws; local browser on Linux and macOS.
+- [x] `primer_present.py`: journal, resume, live page, saved page. Fretboard, advantage and isostasy figures.
+- [ ] Teach a real lesson through it with the real skill. Everything so far was driven by hand.
+- [ ] Leave an interactive Claude Code session waiting for an hour and see whether the `wait` loop holds up.
+- [ ] Try Safari and Firefox, and listen to the fretboard on real speakers.
+- [ ] Move the six existing forms to React, prove old lessons still open, then retire the Python drawings.
+- [ ] 0004 V3: the terminal `quorum` figure claims a majority the spec never declares. Still live.
+- [ ] U4 part 2: move the review-miss wiring from SKILL.md prose into `primer_state.py`.

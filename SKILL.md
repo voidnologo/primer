@@ -42,6 +42,8 @@ The `primer/*` files are the **engine** — they ship with the public core. Only
 | `primer/visuals.md` | a lesson that will show a figure | choosing a diagram form |
 | `primer/diagramming.md` | authoring a figure spec | composing the figure or its blanked variant |
 
+| `primer/browser.md` | the learner asks for the lesson in the browser, or the lesson being resumed has a `.lesson.jsonl` file | starting the page, or sending it anything |
+
 Read only what the verb needs. `index` and `profile` need none of them.
 
 **Update notice.** The line below is a dynamic-context injection: the command runs before this skill's content reaches you, and its output replaces the placeholder. It prints one line when a newer engine is waiting and **nothing** otherwise — including when it can't tell (offline, or a fork with no upstream), because a learner should never see an error here. The check is cached to at most one network call a day. If a notice appears, surface it once, briefly, and carry on with the verb the learner asked for; don't derail a lesson into an upgrade.
@@ -126,7 +128,7 @@ For each prompt, grade the learner's recall and let the scheduler reschedule it:
 
 ## `/primer resume` — Continue an in-progress lesson
 
-Look for in-progress state at `$DATA_DIR/lessons/<domain>/<YYYY-MM-DD>-<slug>.STATE.md` — a sidecar next to where the finished artifact will land (`primer/lesson-template.md`). If one exists, ask if it should be resumed. Otherwise surface the most recent unfinished lesson. On completion, the `.STATE.md` sidecar is removed and the `<YYYY-MM-DD>-<slug>.md` artifact remains.
+Look for in-progress state at `$DATA_DIR/lessons/<domain>/<YYYY-MM-DD>-<slug>.STATE.md` — a sidecar next to where the finished artifact will land (`primer/lesson-template.md`). A browser lesson also has `<YYYY-MM-DD>-<slug>.lesson.jsonl` beside it, holding every beat; if that file has no `recap`, the lesson is unfinished even when no `.STATE.md` exists (`primer/browser.md`, *Resuming*). If one exists, ask if it should be resumed. Otherwise surface the most recent unfinished lesson. On completion, the `.STATE.md` sidecar is removed and the `<YYYY-MM-DD>-<slug>.md` artifact remains.
 
 **A sidecar is a frozen plan and the learner model has kept moving. Re-check it before deploying any of it** — three cheap reads, and all three have caught something in practice:
 
@@ -152,7 +154,7 @@ Related: `… primer_update.py status` (versions, paths, what the instance is mi
 
 ## `/primer view [lesson]` — Open a lesson's visual page
 
-Render and open the local view page for a lesson: `python3 ${CLAUDE_SKILL_DIR}/tools/primer_view.py render <artifact> --open`. Default to the most recent artifact in `$DATA_DIR/lessons/` when no lesson is named; accept a slug or a path.
+Render and open the local view page for a lesson: `python3 ${CLAUDE_SKILL_DIR}/tools/primer_view.py render <artifact> --open`. Default to the most recent artifact in `$DATA_DIR/lessons/` when no lesson is named; accept a slug or a path. A lesson taught in the browser has a `.lesson.jsonl` file; for that one run `primer_present.py export --lesson <file> --open` instead.
 
 The page is one self-contained HTML file beside the artifact — full-size figures, the faded reveals, and any explorable. It makes no external requests and is never published. It's a derived build product: if it's missing or stale, regenerate rather than editing it.
 

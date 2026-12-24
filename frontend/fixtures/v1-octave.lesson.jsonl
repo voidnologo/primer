@@ -1,0 +1,13 @@
+{"type":"lesson","v":1,"title":"Finding the octave on a bass","at":"2026-12-24T00:02:33-05:00"}
+{"type":"say","text":"Here is the [root G](root) on the lowest string. Each fret is one semitone, and each string is five above the one below.","at":"2026-12-24T00:02:33-05:00"}
+{"type":"show_figure","blank":true,"spec":{"type":"fretboard","id":"neck","title":"Four-string bass, lowest string at the bottom","strings":["G","D","A","E"],"tuning":[43,38,33,28],"frets":7,"marks":[{"string":3,"fret":3,"label":"Root"}]},"held":{"answer":[{"string":1,"fret":5,"label":"Octave"}]},"note":"The octave of the G at the third fret of the E string is the G at the fifth fret of the D string: two strings over, two frets up.","at":"2026-12-24T00:02:33-05:00"}
+{"type":"ask","id":"a1","kind":"predict","figure":"neck","prompt":"Where is the [next G up](other)?","at":"2026-12-24T00:02:33-05:00"}
+{"type":"answer","id":"a1","text":"D string, fret 4 (F♯)","guess":{"string":1,"fret":4},"at":"2026-12-24T00:02:34-05:00"}
+{"type":"reveal","figure":"neck","at":"2026-12-24T00:02:34-05:00"}
+{"type":"working","title":"Semitones from root to octave","lines":[["+10","two strings over, five each"],["+2","two frets up"]],"result":["12","one [octave](other)"],"at":"2026-12-24T00:02:34-05:00"}
+{"type":"ask","id":"a2","kind":"explain","prompt":"Your root is C, third fret of the A string. Where is its octave?","at":"2026-12-24T00:02:34-05:00"}
+{"type":"answer","id":"a2","text":"G string, fifth fret: same shape.","at":"2026-12-24T00:02:35-05:00"}
+{"type":"say","text":"Right. The **shape** never changes.","at":"2026-12-24T00:02:35-05:00"}
+{"type":"show_figure","spec":{"type":"fretboard","id":"shape","title":"Slide the shape","strings":["G","D","A","E"],"tuning":[43,38,33,28],"frets":7,"marks":[{"string":3,"fret":3,"label":"Root"}],"slide":true,"answer":[{"string":1,"fret":5,"label":"Octave"}]},"note":"The same two-over, two-up shape gives the octave wherever the root sits on the E or A string.","at":"2026-12-24T00:02:35-05:00"}
+{"type":"show_figure","note":"Rolling two d20 and keeping the higher helps most when you need an 11, where it adds 25 points. It adds under 5 points when you need a 2 or a 20.","spec":{"type":"advantage","id":"adv","title":"Change the target number","known":"Roll one die","asked":"Roll two, keep the higher","knownPct":50,"explore":true},"at":"2026-12-24T00:02:35-05:00"}
+{"type":"recap","items":["The octave is two strings over and two frets up."],"at":"2026-12-24T00:02:35-05:00"}

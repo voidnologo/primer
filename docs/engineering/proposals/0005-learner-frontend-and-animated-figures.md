@@ -1,6 +1,6 @@
 # Proposal 0005 — A learner frontend, a presentation protocol, and animated figures
 
-> **Status:** proposed, awaiting scope decision. Written 2026-12-18.
+> **Status:** accepted with revisions, 2026-12-23. Written 2026-12-18. **Read *Revision 1* first: where it and the original text disagree, the revision wins.** The first slice is built (D-0034).
 >
 > **Evidence base:** a review of fourteen animation and agent-UI libraries against this repo's constraints (license, maintenance activity, coupling, install weight), checked against GitHub metadata on 2026-12-18; the MCP Apps client matrix on modelcontextprotocol.io and Anthropic's MCP Apps docs; and Proposal 0004's portability audit, which this proposal builds on rather than repeats.
 >
@@ -9,6 +9,42 @@
 > **Item IDs.** `P` = presentation protocol, `F` = figure animation, `U` = the frontend itself, `H` = hosts (how the frontend reaches the agent), `L` = library choices. Each item names the goal it serves and the non-negotiable it could threaten, per the `GOALS.md` anti-drift checklist.
 >
 > **Dependency.** Proposal 0004 Wave V items V1–V3 (figure geometry repair, and V3 channel parity in particular) land first. Animating a figure whose labels sit inside its boxes makes the defect move; it does not fix it. V4 is *not* a prerequisite: F4 below absorbs it. V5 (the Mermaid channel) is independent of this proposal either way.
+
+---
+
+## Revision 1 — 2026-12-23
+
+Made after a working prototype was driven from a live session, and after the maintainer decided scope: attach to the learner's existing session, let React draw everything and retire the current drawings, and target a local browser on Linux and macOS.
+
+**The maintainer's two conditions, which every later wave must keep:**
+
+1. A finished lesson is saved and reads back statically, with no session and no server.
+2. Every lesson can be picked up again after the learner walks away in the middle of it.
+
+| Item | Original | Now |
+|---|---|---|
+| P1 events | Reveal text stays out of event arguments | Also the figure values that give the answer away (`held`), stripped by the bridge until the reveal |
+| P2 invocation | Bash, SDK tools or MCP tools per host | Bash commands only: `tools/primer_present.py` |
+| P3 checkpoint | Beats recorded in `.STATE.md` | Beats recorded in an append-only `<slug>.lesson.jsonl` beside it, kept after the lesson. `.STATE.md` keeps the plan and diagnosis |
+| P4 terminal rendering | Every event renders in the terminal too | The terminal path is unchanged. New figures get text versions as the current ones move over |
+| F1–F4 drawing | Steps and motion added to `primer_view.py` | Built in the React library. `primer_view.py` keeps checking, terminal figures and existing pages until its forms have moved |
+| U1 bundle | One bundle, two hosts | One source, two pages: `live` and `review` (the saved lesson) |
+| H1 local app | A server running the Agent SDK | Dropped. It needs an API key for each learner (D-0034) |
+| H2 Claude Desktop | Second host | Shelved |
+| Dependency on 0004 | V1–V3 first | V3 only (a false claim in the terminal). V1 and V2 repair drawings that are being retired |
+
+**Figures the learner base needs**, beyond the six systems forms: music (fretboard, tab with playback, rhythm grid), tabletop games (dice odds, turn flow, zone map, annotated sheet), 3D printing (model viewer, layer slider, overhang view), and for any subject a graph with sliders, a data chart, and a labelled drawing assembled from a fixed set of shapes. No figure is drawn by model-written code.
+
+**Text roles.** The tutor marks what words mean and the page decides how that looks: key term, words tied to a figure part by its color, worked sum, question. Roles are added sparingly; if everything is styled nothing stands out.
+
+**Order from here:**
+
+1. ~~Connection, journal, resume, saved page, lesson screen, first three figures~~ (built)
+2. Teach one real bass lesson and one real RPG lesson through it, and fix what that shows
+3. Graph with sliders and the labelled drawing
+4. Move the six existing forms over, keeping old lessons readable, then retire the Python drawings
+5. 3D viewer, then tab with playback
+6. Topic map and review panel (U3, U4)
 
 ---
 

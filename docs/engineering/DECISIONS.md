@@ -6,6 +6,24 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0034 · 2026-12-23 · Browser lessons attach to the learner's own session, and the lesson is a journal on disk
+
+**Decision:** The graphical frontend is a local browser page that attaches to the Claude Code session the learner already runs. The session drives it with `tools/primer_present.py`, a stdlib command, and React draws every picture. **Every beat is appended to `<slug>.lesson.jsonl` and flushed to disk before it is shown, and an answer is on disk before the learner is told it arrived.** The live page, a resumed lesson and the saved page are all drawn from that one file. Implements Proposal 0005 as revised the same day.
+
+**Context:** the maintainer set two conditions on moving off the terminal: a finished lesson must read back statically, and a lesson that is walked away from must be recoverable. The CLI gave both for free, because the lesson was files. A page that streams events to a browser loses both unless the record comes first. So persistence is not a feature of the page; the page is a view of the record.
+
+**Why attach.** The Agent SDK was 0005's first host. Anthropic's compliance page tells developers of products, Agent SDK ones included, to use API keys, and does not allow routing requests through users' plan sign-ins. Every learner would need a key and pay per use, which is worse than the friction the page is meant to remove. Commands run inside unmodified Claude Code use the learner's own sign-in.
+
+**Why a journal beside `.STATE.md` and not inside it.** The model rewrites the sidecar by hand; a script appending to the same file would race it. The sidecar stays the tutor's plan and diagnosis. The journal is what happened. It is append-only and line-based, so it merges in git, and a line cut off by a crash was never shown to anyone and can be dropped safely. Damage anywhere else is reported, never repaired by guessing.
+
+**The saved page is derived and still gitignored** (D-0023 stands). The committed journal rebuilds it on any machine, and it is about 640 KB because it carries its own fonts and drawing code. It has no connection code compiled in, and its policy forbids network requests.
+
+**The answer stays out of the browser until the reveal.** A blanked figure must carry the values that give it away in `held`, apart from its spec. The bridge strips them, and refuses a blank figure that still has them in the spec. This extends D-0023's gate from the reveal text to the numbers the drawing is computed from.
+
+**Alternatives:** Claude Code channels (deferred: a research preview, and a custom one needs a flag named `--dangerously-load-development-channels`; the page would not change if we adopt it later); an MCP App in Claude Desktop (shelved: the target is a local browser on Linux and macOS); one state file for both purposes (rejected above); committing the rendered page (rejected: it is large, derived, and would freeze each lesson's drawing code).
+
+**Tradeoff:** the core gains a committed build product and Node as a *maintainer* dependency, checked in CI against its source. Learners still need only Python and a browser, and the terminal path is unchanged. Text arrives a paragraph at a time, and the learner can speak only when a question is open. The journal's format is now a compatibility promise: it is versioned, and lessons in `frontend/fixtures/` must keep opening.
+
 ## D-0033 · 2026-10-14 · Register becomes a table with confidence and evidence; intake seeds it, lessons move it
 
 **Decision:** Replace the profile template's free-form *Preferences* register lines with a **Register table**: voice, directness when wrong, pushback, being wrong in front of the tutor, presentation before the first question, narrative density, visuals. Each row has a setting, a confidence and its evidence, like a depth marker. Intake Phase 4 asks one question per row and records the answers at `low` as "intake, self-report", explicitly presented to the learner as a starting point. `feedback-protocol.md` gains *Register is learned*, which defines what counts as evidence, how a row moves (confidence at minor recalibrate on two or more consistent observations; settings at deep recalibrate or immediately on a direct learner statement or edit; proposals that run against what the learner said are shown, never applied silently), and what no row may do. **Productive-struggle tolerance is removed as a field.**
