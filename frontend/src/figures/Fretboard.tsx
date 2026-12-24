@@ -4,7 +4,7 @@ import { Press, WIDE, fit, ink } from './ink'
 
 const GAP = 54
 const dots = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]
-const tones = { root: ink.light, note: ink.yours, other: ink.words }
+const tones = () => ({ root: ink.light, note: ink.yours, other: ink.words })
 
 export function Fretboard({ fig, still, open }: { fig: Figure; still: boolean; open: boolean }) {
   const { notes, find, frets: [first, last] = [0, 12] } = fig.draw as Draw
@@ -52,7 +52,7 @@ export function Fretboard({ fig, still, open }: { fig: Figure; still: boolean; o
                 <rect x={X(fret) - wide / 2} y={Y(i + 1) - GAP / 2} width={wide} height={GAP} fill={ink.table} fillOpacity={0} />
                 {shown && (
                   <>
-                    <circle cx={X(fret)} cy={Y(i + 1)} r={Math.min(20, wide / 2 - 1)} fill={miss ? ink.table : tones[note?.tone ?? 'note']} stroke={miss ? (quiz ? ink.theirs : ink.quiet) : ink.table} strokeWidth={3} />
+                    <circle cx={X(fret)} cy={Y(i + 1)} r={Math.min(20, wide / 2 - 1)} fill={miss ? ink.table : tones()[note?.tone ?? 'note']} stroke={miss ? (quiz ? ink.theirs : ink.quiet) : ink.table} strokeWidth={3} />
                     <text x={X(fret)} y={Y(i + 1) + 6} textAnchor="middle" fontSize={fit(words, 18, 30)} fontWeight={700} fill={miss ? ink.words : ink.table}>
                       {words}
                     </text>

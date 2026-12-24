@@ -4,11 +4,11 @@
 
 **Project:** primer — adaptive Primer-style learning system. Class/instance: public core (engine) + private per-user data repo (profile + lessons).
 
-**Engine:** v0.9.0. Nine Python test suites under `tools/`, five browser checks under `frontend/checks/`, all green.
+**Engine:** v0.10.0. Nine Python test suites under `tools/`, six browser checks under `frontend/checks/`, all green.
 
 ## Last session (5) — lessons moved to the browser
 
-Proposal 0006 went from an idea to nearly all of its steps built. `/primer` alone opens a front page. A lesson is a conversation beside a figure panel, saved before it is shown, resumable from any session or machine, and ends in a checked article. Six built-in figure kinds, plus custom ones built mid-lesson. Record: `sessions/session-5-notes.md`. Decisions: D-0034 to D-0039.
+Proposal 0006 went from an idea to nearly all of its steps built. `/primer` alone opens a front page. A lesson is a conversation beside a figure panel, saved before it is shown, resumable from any session or machine, and ends in a checked article. Seven built-in figure kinds, including 3D models, plus custom ones built mid-lesson. Dark and light looks. Record: `sessions/session-5-notes.md`. Decisions: D-0034 to D-0040.
 
 **No real lesson has been completed this way yet.** The page has been driven end to end only by scripts with placeholder text. Treat every claim about teaching quality as unproven.
 
@@ -25,7 +25,7 @@ Proposal 0006 went from an idea to nearly all of its steps built. `/primer` alon
 
 Fix what that shows before adding anything.
 
-**2. Show the maintainer the four newest figure kinds** (`boxes`, `map`, `fretboard`, `notation`). He approved the look of the odds and turn order figures, not these.
+**2. Show the maintainer the five newest figure kinds** (`boxes`, `map`, `fretboard`, `notation`, `model`) and the light look. `frontend/checks/kinds.py` and `looks.py` save pictures of all of them; set `PRIMER_SHOTS` to choose where. He approved the look of the odds and turn order figures, not these.
 
 **3. Then step 7b:** make the browser the default and retire the old graphics and full terminal lessons. Not before step 1 succeeds; it removes the working fallback.
 

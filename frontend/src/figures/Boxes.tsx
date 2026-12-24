@@ -3,7 +3,7 @@ import type { Boxes as Draw, Figure } from '../link'
 import { Step, WIDE, fit, ink, reach } from './ink'
 
 type Spot = [x: number, y: number, wide: number, high: number]
-const tones = { plain: [ink.raised, ink.words], now: [ink.light, ink.table], good: [ink.yours, ink.table], bad: [ink.theirs, ink.table] } as const
+const tones = () => ({ plain: [ink.raised, ink.words], now: [ink.light, ink.table], good: [ink.yours, ink.table], bad: [ink.theirs, ink.table] }) as const
 
 /** Where the line from the middle of a box toward (dx, dy) leaves it. */
 function edge([x, y, w, h]: Spot, dx: number, dy: number): [number, number] {
@@ -71,7 +71,7 @@ export function Boxes({ fig, still, open }: { fig: Figure; still: boolean; open:
       {draw.rows.flat().map((b) => {
         const [x, y, w, h] = place[b.id]!
         const secret = !open && !!draw.hide?.includes(b.id)
-        const [fill, words] = tones[b.id === here ? 'now' : (b.tone ?? 'plain')]
+        const [fill, words] = tones()[b.id === here ? 'now' : (b.tone ?? 'plain')]
         const lines = secret ? ['?'] : twoLines(b.label, w - 16)
         const size = secret ? 34 : Math.min(...lines.map((l) => fit(l, 19, w - 16)))
         const note = secret ? undefined : b.note

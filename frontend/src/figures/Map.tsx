@@ -3,9 +3,9 @@ import type { Figure, MapDraw } from '../link'
 import { WIDE, fit, ink } from './ink'
 
 const seen = {
-  o: { word: 'clear', color: ink.light, dash: undefined },
-  c: { word: 'in cover', color: ink.yours, dash: '10 7' },
-  x: { word: 'blocked', color: ink.spent, dash: '2 7' },
+  o: { word: 'clear', color: 'light', dash: undefined },
+  c: { word: 'in cover', color: 'yours', dash: '10 7' },
+  x: { word: 'blocked', color: 'spent', dash: '2 7' },
 } as const
 type Seen = keyof typeof seen
 const moves: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
@@ -79,7 +79,7 @@ export function Map({ fig, still, open }: { fig: Figure; still: boolean; open: b
           const how = view[i] as Seen | '-' | undefined
           if (!how || how === '-' || secret(p.name)) return null
           const [[x0, y0], [x1, y1]] = [mid(at), mid(p.at)]
-          return <line key={p.name} x1={x0} y1={y0} x2={x1} y2={y1} stroke={seen[how].color} strokeWidth={how === 'x' ? 3 : 4} strokeDasharray={seen[how].dash} strokeLinecap="round" pointerEvents="none" />
+          return <line key={p.name} x1={x0} y1={y0} x2={x1} y2={y1} stroke={ink[seen[how].color]} strokeWidth={how === 'x' ? 3 : 4} strokeDasharray={seen[how].dash} strokeLinecap="round" pointerEvents="none" />
         })}
       {people.map((p) => {
         const [x, y] = mid(spot(p.name, p.at))

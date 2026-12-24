@@ -16,6 +16,7 @@ Helper scripts for primer. All are self-contained (no third-party installs).
 | `test_primer_update.py` | Unit tests for `primer_update.py`. Run: `python3 tools/test_primer_update.py`. |
 | `primer_lesson.py` | **Browser lessons** — runs the local lesson page, saves every step before showing it, picks unfinished lessons back up, and syncs in the background. Linux and macOS. |
 | `primer_figures.py` | The figures a browser lesson can draw: their fields, checks and numbers. `primer_lesson.py` uses it. |
+| `primer_solids.py` | The geometry behind the `model` figure: solids, sizes, overhangs. |
 | `primer_article.py` | Checks a browser lesson's article before the lesson can finish. `primer_lesson.py` uses it. |
 | `figure_runtime.js` | What a custom figure is given to draw with. **Built from `frontend/src/frame/`.** |
 | `lesson_page.html` | The page `primer_lesson.py` serves. **Built from `frontend/`; edit it there.** License notices for what is built in are in `lesson_page.licenses.txt`. |

@@ -19,12 +19,12 @@ Commit the built files with the source. CI rebuilds them and fails if they diffe
 | `src/figures/Sealed.tsx` | The page's side of custom figures: the sealed frame, its messages, closing one that hangs |
 | `src/frame/` | The other side: what runs inside the frame. Built as a second file |
 | `src/Words.tsx` | Markdown from Claude. Raw HTML never runs |
-| `src/style.css` | The look, "Night table". Yellow marks what matters now, green is the learner's |
+| `src/style.css` | The look, "Night table", and its light version. Yellow marks what matters now, green is the learner's. Figure colors are in `src/figures/ink.tsx`; keep the two in step |
 
 ## Adding a figure
 
 1. In `tools/primer_figures.py`, add its fields to `KINDS`, its checks to `problems`, its numbers to `table` and its one-line description to `said`.
-2. Draw it in `src/figures/`, taking numbers from `fig.table`. Use the colors in `ink.tsx` and write every size and color on the shape, because the same drawing is saved as a file with no stylesheet.
+2. Draw it in `src/figures/`, taking numbers from `fig.table`. Use the colors in `ink.tsx`, reading them while drawing and never when the file loads, and write every size and color on the shape, because the same drawing is saved as a file with no stylesheet.
 3. Leave out controls when `still` is true, and show "?" for hidden parts until `open`.
 4. Add it to `library` in `src/figures/index.tsx`, and to the table in `primer/browser.md`.
 

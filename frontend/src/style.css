@@ -10,10 +10,31 @@
   --light: #ffd166; /* now: the open part, the number that matters, the main button */
   --yours: #7fd1c3; /* the learner's own words, and what is done */
   --alert: #ffa58f;
+  --soft: #c9e4de; /* a step quieter than words */
+  --lit: #ffe09a; /* the main button under the pointer */
+  --off: #3a5f67;
+  --on-off: #d3e0e1;
   --head: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font: 19px/1.55 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   background: var(--room);
   color: var(--words);
+}
+/* Day table: the same room with the blinds up. */
+:root[data-look='day'] {
+  color-scheme: light;
+  --room: #e4eeed;
+  --table: #ffffff;
+  --raised: #d3e3e2;
+  --line: #6a8f96;
+  --words: #102f39;
+  --quiet: #3d5b63;
+  --light: #a34a00;
+  --yours: #0b6e61;
+  --alert: #b32d1c;
+  --soft: #2a4a53;
+  --lit: #8a3d00;
+  --off: #a9bfc2;
+  --on-off: #24444d;
 }
 * { box-sizing: border-box; }
 body, h1, h2, p, dl, dd, blockquote { margin: 0; }
@@ -44,8 +65,8 @@ header h1 { font-size: 22px; font-weight: 500; }
 .path [aria-current]::before { width: 13px; height: 13px; background: var(--light); border-color: var(--light); }
 
 .main { min-height: 48px; padding: 0 24px; border-radius: 16px; background: var(--light); color: var(--table); font-weight: 600; }
-.main:hover:enabled { background: #ffe09a; }
-.main:disabled { background: #3a5f67; color: #d3e0e1; }
+.main:hover:enabled { background: var(--lit); }
+.main:disabled { background: var(--off); color: var(--on-off); }
 .back { min-height: 44px; font-size: 16px; color: var(--light); text-decoration: underline; text-underline-offset: 4px; }
 
 /* --- a lesson --- */
@@ -60,7 +81,7 @@ header h1 { font-size: 22px; font-weight: 500; }
 .beats > * { flex: none; }
 .beats ul, .beats ol { margin: 0; padding-left: 1.3em; }
 .beats li + li { margin-top: 6px; }
-.question { color: #c9e4de; font-weight: 600; }
+.question { color: var(--soft); font-weight: 600; }
 .question.now { margin-top: 6px; color: var(--words); font: 700 27px/1.27 var(--head); }
 .question p + p { margin-top: 10px; }
 .reply { align-self: flex-end; max-width: 82%; padding: 11px 18px; border-radius: 20px 20px 4px 20px; background: var(--yours); color: var(--table); white-space: pre-wrap; }
@@ -135,7 +156,7 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
 .carry, .start { flex: 1 1 380px; min-width: 0; padding: 32px 36px; border-radius: 28px; display: flex; flex-direction: column; }
 .carry { flex-grow: 1.35; background: var(--table); gap: 14px; }
 .carry h2 { font-size: 46px; line-height: 1.05; }
-.carry blockquote { max-width: 34em; color: #c9e4de; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.carry blockquote { max-width: 34em; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .carry .main { align-self: flex-start; margin-top: auto; }
 .start { gap: 18px; padding-inline: 16px; }
 .due { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: auto; padding: 0 12px; }
@@ -158,7 +179,7 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
 .reader h1 { font-size: 44px; line-height: 1.08; }
 .reader h2 { margin-top: 1.8em; font-size: 28px; }
 .reader h3 { margin: 1.6em 0 0; font: 700 21px/1.3 var(--head); }
-.reader blockquote { padding: 4px 0 4px 22px; border-left: 3px solid var(--line); color: #c9e4de; }
+.reader blockquote { padding: 4px 0 4px 22px; border-left: 3px solid var(--line); color: var(--soft); }
 .reader figure { margin: 34px 0; padding: 26px 30px 20px; border-radius: 28px; background: var(--table); }
 .reader figcaption { font-size: 18px; color: var(--quiet); }
 .reader figcaption b { display: block; font: 700 25px/1.2 var(--head); color: var(--words); }
@@ -166,6 +187,16 @@ th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-
 .reader figure > svg text { font-family: 'Atkinson Hyperlegible Next Variable', sans-serif; }
 .reader figure > svg text[font-weight='700'] { font-family: var(--head); }
 .reader li + li { margin-top: 0.4em; }
+.look { min-width: 44px; min-height: 44px; margin: -11px 0; display: grid; place-items: center; align-self: center; color: var(--quiet); }
+.look:hover { color: var(--light); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 48px; }
+.controls label { flex: 1 1 260px; display: flex; align-items: center; gap: 14px; }
+.controls input { flex: 1; min-width: 80px; accent-color: var(--light); }
+.controls span { font-size: 17px; font-variant-numeric: tabular-nums; }
+.controls button { min-height: 46px; padding: 0 20px; border-radius: 16px; background: var(--yours); color: var(--table); font-weight: 600; }
+.controls small { font-size: 16px; color: var(--quiet); }
+.turns { cursor: grab; touch-action: none; user-select: none; }
+.turns:active { cursor: grabbing; }
 .reader hr { border: 0; border-top: 1px solid var(--raised); }
 
 @media (max-width: 900px) {

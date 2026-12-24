@@ -3,7 +3,7 @@ import htm from 'htm'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
-import { ink } from '../figures/ink'
+import { ink, wear } from '../figures/ink'
 
 type Props = { data: object; still: boolean; open: boolean }
 const say = (m: object) => parent.postMessage({ primer: 1, ...m }, '*')
@@ -29,6 +29,9 @@ addEventListener('message', ({ source, data: m }) => {
   if (m.type === 'ping') say({ type: 'pong' })
   if (m.type === 'draw') {
     if (!Figure) return fail('the code never called Primer.figure')
+    wear(m.look === 'day' ? 'day' : 'night')
+    Object.assign(document.documentElement.style, { background: ink.table, color: ink.words, colorScheme: m.look === 'day' ? 'light' : 'dark' })
+    document.body.style.background = ink.table
     const It = Figure
     root ??= createRoot(document.body.appendChild(document.createElement('div')))
     document.body.lastElementChild!.setAttribute('style', 'height:100%')

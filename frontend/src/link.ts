@@ -23,6 +23,21 @@ export type Turns = {
   die?: number
   hide?: string[]
 }
+export type ModelDraw = {
+  kind: 'model'
+  parts: { name: string; tone?: 'plain' | 'now' | 'good' | 'bad'; apart?: [number, number, number] }[]
+  unit?: string
+  layers?: number
+  overhang?: number
+  turn?: [number, number]
+  hide?: string[]
+}
+/** Solids as the server built them: convex pieces, each face's corners counterclockwise from outside. */
+export type Solid = {
+  faces: { part: number; piece: number; at: [number, number, number][]; hidden?: true; hangs?: true }[]
+  low: [number, number, number]
+  high: [number, number, number]
+}
 export type Custom = { kind: 'custom'; says: string; data?: object }
 export type Boxes = {
   kind: 'boxes'
@@ -63,7 +78,7 @@ export type Figure = {
   title: string
   caption?: string
   like?: string
-  draw: Custom | Odds | Turns | Boxes | MapDraw | Fretboard | Notation
+  draw: Custom | ModelDraw | Odds | Turns | Boxes | MapDraw | Fretboard | Notation
   table: (string | number)[][]
   /** Whatever else the server worked out for this kind of figure. */
   extra?: unknown

@@ -6,6 +6,20 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0040 · 2026-12-24 · Models are drawn as SVG without a 3D library, and there is a light look
+
+**Decision:** The `model` figure builds objects from convex solids in `tools/primer_solids.py`. The page turns, slices and orders the faces itself and draws them as SVG. A light look can be switched on beside the save status. Dark stays the default.
+
+**Why not three.js.** Every figure has to leave a plain SVG that GitHub shows (D-0036), and WebGL can only leave a photograph. It would also roughly double the page. Faces are sorted with a binary space partition, so parts that touch or overlap are drawn in the right order from any side.
+
+**Cost accepted:** flat shading, no textures, no curved surfaces beyond 24 sides, nothing cut out of a solid except a tube's hole, and no loading of STL files. If a lesson needs a real part, that is the next step, and a photograph with labels may teach better.
+
+**Overhangs** are measured from upright, as slicers do. Testing only the middle of each underside called a T shape printable, so an underside is now cut into what rests on something and what hangs. Bridging is not judged.
+
+**The light look** is remembered by the server, per machine, because the page's address changes every time it starts and the browser would forget. **Saved pictures always use the dark look,** so articles match each other.
+
+---
+
 ## D-0039 · 2026-12-24 · Custom figures run sealed, are tried on the open page, and are given away only by a pull request the learner has read
 
 **Decision:** When no built-in kind fits, a background helper writes one plain JavaScript file. The server serves it alone, inside its own page, at a new `*.localhost` name each time. `try` has the learner's open page draw it out of sight and reports back. A figure worth keeping goes to `figures/<name>/` in the private repo. `offer` prints everything that would be public, and a yes becomes a pull request adding it to `gallery/`.

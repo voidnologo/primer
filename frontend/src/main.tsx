@@ -5,9 +5,41 @@ import { createRoot } from 'react-dom/client'
 import { Front, Reader } from './Front'
 import { Lesson, Path } from './Lesson'
 import { useLesson } from './link'
+import { look } from './figures'
+import { wear } from './figures/ink'
+import { ask } from './link'
 import './style.css'
 
+wear(look())
+
+/** Night or day. Kept by the server, since the page's address changes every time it starts. */
+function Look({ changed }: { changed: () => void }) {
+  const day = look() === 'day'
+  const change = () => {
+    const next = day ? 'night' : 'day'
+    document.documentElement.dataset.look = next
+    wear(next)
+    changed()
+    void ask('/look', { look: next }).catch(() => {})
+  }
+  return (
+    <button className="look" onClick={change} aria-label={day ? 'Use the dark look' : 'Use the light look'} title={day ? 'Dark look' : 'Light look'}>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        {day ? (
+          <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" strokeLinejoin="round" />
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="4.2" />
+            <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+          </>
+        )}
+      </svg>
+    </button>
+  )
+}
+
 function Page() {
+  const [, redraw] = useState(0)
   const state = useLesson()
   const [home, setHome] = useState(false)
   const [reading, read] = useState('')
@@ -37,6 +69,7 @@ function Page() {
         <p className={state.link === 'lost' || !state.sync.ok ? 'saved bad' : 'saved'} role="status">
           {state.link === 'lost' ? 'Disconnected. Your lesson is saved. Run /primer resume.' : state.sync.text}
         </p>
+        <Look changed={() => redraw((n) => n + 1)} />
       </header>
       {state.link === 'connecting' ? null : reading ? (
         <Reader path={reading} frames={state.frames} close={() => (setHome(true), read(''))} />
