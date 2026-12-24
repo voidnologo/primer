@@ -138,7 +138,7 @@ Ranked by severity. F-numbers match the session notes.
 See `proposals/0006-browser-lessons.md`. Each step is its own PR.
 
 - [x] 1. Lesson record and server: saving, resuming, syncing, two machines.
-- [ ] 2. The page: landing page and side-by-side lesson screen.
+- [x] 2. The page: landing page and side-by-side lesson screen.
 - [ ] 3. Core figures: map, turn order, odds, drawing kit, each with a still version and grades.
 - [ ] 4. The article and its checks.
 - [ ] 5. Coriolis combat taught for real, across two machines.

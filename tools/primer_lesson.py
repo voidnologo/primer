@@ -4,10 +4,12 @@
 The learner's own Claude Code session is the tutor. It calls these commands; the page shows what
 they say; `send` and `wait` hand back what the learner replied.
 
-    serve  --domain D --title T      start a new lesson      } run in the background
-    serve  --lesson FOLDER           pick one back up        }
+    serve                            the front page           } run in the background; add the
+    serve  --domain D --title T      straight to a new lesson } same options as `open` to skip
+    open   --domain D --title T      start a new lesson on the page that is up
+    open   --lesson FOLDER           or pick one back up
     send   [JSON | -]                one step, or a list; waits for the reply when it ends in a stop
-    wait                             go on waiting at the open stop
+    wait                             wait for the learner: a reply, or a pick from the front page
     notes  [-]                       replace the tutor's own notes (tutor.md)
     status [--lesson FOLDER]         everything a session that was not there needs to carry on
     list   [--all]                   unfinished lessons, newest first
@@ -39,6 +41,7 @@ import re
 import secrets
 import shlex
 import signal
+import socket
 import socketserver
 import sys
 import threading
@@ -52,6 +55,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import primer_state
 import primer_sync
 
 VERSION = 1
@@ -84,6 +88,10 @@ def _texts(v: Any) -> bool:
     return isinstance(v, list) and 1 <= len(v) <= 12 and all(_text(i) for i in v)
 
 
+def _parts(v: Any) -> bool:
+    return isinstance(v, list) and 2 <= len(v) <= 7 and all(_text(i) and len(i) <= 24 for i in v)
+
+
 def _lines(v: Any) -> bool:
     return isinstance(v, list) and 1 <= len(v) <= 12 and all(_pair(i) for i in v)
 
@@ -98,7 +106,10 @@ STEPS: dict[str, dict[str, Any]] = {
     "working": {"title": _text, "lines": _lines, "result": _pair},
     "stop": {"id": _id, "prompt": _text},
     "recap": {"items": _texts},
+    "plan": {"parts": _parts, "now": _text},
 }
+
+REVIEW = "review"       # the domain of a run through due questions: a lesson that leaves no article
 
 
 def check(step: Any) -> None:
@@ -113,6 +124,8 @@ def check(step: Any) -> None:
             wrong.append(f"'{key}' is not a field (it takes: {', '.join(rules)})")
         elif not rules[key](value):
             wrong.append(f"'{key}' does not fit: {json.dumps(value)[:80]}")
+    if not wrong and step["type"] == "plan" and step["now"] not in step["parts"]:
+        wrong.append("'now' has to be one of the parts")
     if wrong:
         raise LessonError(f"{step['type']}: " + "; ".join(wrong))
 
@@ -327,6 +340,8 @@ def summary(lesson: Lesson) -> str:
             out.append(f"LEARNER ({e['at'][:16].replace('T', ' ')}): {e['text']}")
         elif e["type"] == "recap":
             out.append("you, recap: " + " | ".join(e["items"]))
+        elif e["type"] == "plan":
+            out.append(f"you, showing the plan: {', '.join(e['parts'])}. Now at: {e['now']}")
     nxt = {"finished": "nothing; this lesson is finished", "not begun": "teach the first step"}
     where = lesson.where()
     if lesson.open_stop:
@@ -352,18 +367,61 @@ def all_lessons(data: Path) -> tuple[list[Lesson], list[str]]:
     return sorted(found, key=lambda x: datetime.fromisoformat(x.last_at), reverse=True), broken
 
 
+def articles(data: Path) -> list[dict[str, str]]:
+    """Everything finished and worth rereading, newest first, terminal lessons included."""
+    found = []
+    for path in [*data.glob("lessons/*/*/README.md"), *data.glob("lessons/*/*.md")]:
+        name = path.parent.name if path.name == "README.md" else path.stem
+        dated = re.match(r"(\d{4}-\d{2}-\d{2})-(.+)", name)
+        if not dated or path.name.endswith(".STATE.md"):
+            continue
+        record = path.parent / "notes" / "lesson.jsonl"
+        try:
+            if path.name == "README.md" and record.exists() and not Lesson(path.parent).finished:
+                continue
+            text = path.read_text(encoding="utf-8")
+        except (LessonError, OSError, UnicodeDecodeError):
+            continue
+        heading = re.search(r"^# +(.+?) *$", text, re.M)
+        found.append({"title": heading[1] if heading else dated[2].replace("-", " ").capitalize(),
+                      "domain": path.relative_to(data / "lessons").parts[0], "date": dated[1],
+                      "path": str(path.relative_to(data))})
+    return sorted(found, key=lambda a: a["date"], reverse=True)
+
+
+def front_page(data: Path, here: Path | None) -> dict[str, Any]:
+    lessons, broken = all_lessons(data)
+    queue_file = data / "learner" / "review-queue.md"
+    try:
+        lines = queue_file.read_text(encoding="utf-8").splitlines()
+        due = len(primer_state.due_prompts(lines, datetime.now().date()))
+    except (OSError, ValueError):
+        due = 0
+    unfinished = []
+    for lesson in lessons:
+        if lesson.finished:
+            continue
+        said = next((e.get("prompt") or e.get("text") for e in reversed(lesson.events)
+                     if e["type"] in ("stop", "say")), "")
+        unfinished.append({"title": lesson.title, "domain": lesson.domain, "at": lesson.last_at, "said": said,
+                           "folder": str(lesson.folder), "here": lesson.folder == here})
+    return {"unfinished": unfinished, "articles": articles(data), "due": due, "unreadable": len(broken)}
+
+
 # --- the server ------------------------------------------------------------------------------
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, lesson: Lesson, data: Path | None) -> None:
+    def __init__(self, lesson: Lesson | None, data: Path | None) -> None:
         super().__init__(("127.0.0.1", 0), Handler)
         self.lesson, self.data = lesson, data
         self.host = f"127.0.0.1:{self.server_address[1]}"
         self.token = secrets.token_urlsafe(24)
         self.changed = threading.Condition(threading.RLock())
         self.pages: list[queue.Queue[str]] = []
+        self.pick: dict[str, str] | None = None      # what the learner chose on the front page
+        self.unheard = False                 # they said or chose something no session has collected
         self.gone = ""                       # why this lesson can no longer be written here
         self.saved = {"type": "sync", "ok": True, "text": "Saved on this machine"}
         self.dirty_since = self.touched = time.monotonic()
@@ -401,7 +459,24 @@ class Server(ThreadingHTTPServer):
         self.touched = now
 
     def start_over(self) -> dict[str, Any]:
-        return {"type": "restart", "events": self.lesson.events, "gone": self.gone, "sync": self.saved}
+        lesson = self.lesson
+        return {"type": "restart", "events": lesson.events if lesson else [], "gone": self.gone,
+                "sync": self.saved, "unheard": self.unheard, "folder": str(lesson.folder) if lesson else ""}
+
+    def heard(self, yes: bool) -> None:
+        if self.unheard == yes:
+            self.unheard = not yes
+            self.tell({"type": "heard", "yes": yes})
+
+    def show(self, lesson: Lesson) -> None:
+        """Put this lesson on the page, in place of whatever was there."""
+        if self.lesson and self.lesson is not lesson:
+            self.lesson.close()
+        self.lesson, self.gone, self.pick, self.unheard = lesson, "", None, False
+        put(lesson.folder / "notes" / "log.md", log_markdown(lesson))
+        self.touch()
+        self.tell(self.start_over())
+        self.changed.notify_all()
 
     def after_files_moved(self) -> None:
         """Git may have replaced the record under us with the other machine's longer one."""
@@ -462,7 +537,7 @@ class Hold:
     def __exit__(self, *_: Any) -> None:
         try:
             lesson = self.server.lesson
-            if not self.server.gone and lesson.file:
+            if lesson and not self.server.gone and lesson.file:
                 there = os.fstat(lesson.file.fileno())
                 now = lesson.path.stat() if lesson.path.exists() else None
                 if not now or (now.st_ino, now.st_size) != (there.st_ino, there.st_size):
@@ -504,8 +579,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.stream()
         if url.path == "/wait" and self.allowed(self.headers.get("x-primer-token")):
             return self.wait(q)
-        if url.path == "/draft" and self.allowed(self.headers.get("x-primer-token")):
-            return self.respond(200, {"text": draft(self.server.lesson, q.get("id", ""))})
+        if self.allowed(self.headers.get("x-primer-token")):
+            server = self.server
+            if url.path == "/draft":
+                return self.respond(200, {"text": draft(server.lesson, q.get("id", ""))})
+            if url.path == "/front" and server.data:
+                return self.respond(200, front_page(server.data, server.lesson and server.lesson.folder))
+            if url.path == "/article" and server.data:
+                # Only what the list offers: a path from the page is never opened as given.
+                if q.get("path") in [a["path"] for a in articles(server.data)]:
+                    return self.respond(200, {"text": (server.data / q["path"]).read_text(encoding="utf-8")})
+                return self.respond(404, {"error": "that article is no longer there"})
         self.respond(403, {"error": "refused"})
 
     def stream(self) -> None:
@@ -531,12 +615,28 @@ class Handler(BaseHTTPRequestHandler):
             with self.server.changed:
                 self.server.pages.remove(mine)
 
+    def hung_up(self) -> bool:
+        try:
+            return self.connection.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT) == b""
+        except BlockingIOError:
+            return False
+        except OSError:
+            return True
+
     def wait(self, q: dict[str, str]) -> None:
         server, stop = self.server, q.get("id", "")
         with server.changed:
-            server.changed.wait_for(lambda: server.gone or server.lesson.reply_to(stop), float(q.get("s", 0)))
-            got = server.lesson.reply_to(stop)
-            answer = {"reply": got["text"] if got else None, "gone": server.gone, "sync": server.saved}
+            reply = lambda: server.lesson.reply_to(stop) if server.lesson and stop else None
+            until = time.monotonic() + float(q.get("s", 0))
+            while not (server.gone or server.pick or reply()) and (left := until - time.monotonic()) > 0:
+                server.changed.wait(min(left, 1))
+                if self.hung_up():       # its session was closed: leave what comes next for one that is there
+                    return
+            got, pick = reply(), server.pick
+            answer = {"reply": got["text"] if got else None, "pick": pick, "gone": server.gone, "sync": server.saved}
+            server.pick = None
+            if got or pick:
+                server.heard(True)
         self.respond(200, answer)
 
     def do_POST(self) -> None:
@@ -553,14 +653,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, {"saved": True})
             if self.path == "/finish":
                 return self.end_lesson()
+            if self.path == "/open":
+                return self.open_lesson(body)
             with server.changed:
+                if self.path == "/pick":
+                    server.pick = picked(server.data, body)
+                    server.heard(False)
+                    server.changed.notify_all()
+                    return self.respond(200, {"saved": True})
                 if server.gone:
                     raise LessonError(server.gone)
+                if not server.lesson:
+                    raise LessonError("no lesson is open yet. Use `open`")
                 if self.path == "/reply":
                     server.happened(server.lesson.reply(body["id"], body["text"]))
+                    server.heard(False)
                     draft(server.lesson, body["id"], "")
                 elif self.path == "/send":
                     server.happened(server.lesson.teach(body))
+                    server.heard(True)
                 elif self.path == "/notes":
                     put(server.lesson.folder / "notes" / "tutor.md", body["text"].rstrip() + "\n")
                     server.touch()
@@ -574,15 +685,33 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(507, {"error": f"could not save: {problem.strerror}"})
         self.respond(200, {"saved": True})
 
+    def open_lesson(self, body: dict[str, str]) -> None:
+        server = self.server
+        with server.changed:
+            folder = Path(body["lesson"]) if body.get("lesson") else None
+            already = folder and server.lesson and server.lesson.folder == folder and not server.gone
+            if not already or server.lesson.finished:
+                try:
+                    if already:
+                        raise LessonError("this lesson is finished")
+                    server.show(lesson_for(server.data, body))
+                except (LessonError, OSError) as problem:
+                    server.tell({"type": "trouble", "text": str(problem)})
+                    raise
+            here_now(body["session"], server)
+            return self.respond(200, {"lesson": str(server.lesson.folder)})
+
     def end_lesson(self) -> None:
         server = self.server
         with server.changed:
             if server.gone:
                 raise LessonError(server.gone)
+            if not server.lesson:
+                raise LessonError("no lesson is open")
             article = server.lesson.folder / "README.md"
             if server.lesson.open_stop:
                 raise LessonError("a stop is still open; the learner may be mid-reply")
-            if not article.exists() or not article.read_text(encoding="utf-8").strip():
+            if server.lesson.domain != REVIEW and (not article.exists() or not article.read_text(encoding="utf-8").strip()):
                 raise LessonError(f"write the article first: {article}")
             if not server.lesson.finished:
                 server.happened(server.lesson.add({"type": "end"}))
@@ -590,8 +719,25 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200, {"sync": server.saved})
 
 
-def draft(lesson: Lesson, stop: str, text: str | None = None) -> str:
+def picked(data: Path | None, body: dict[str, str]) -> dict[str, str]:
+    """What the learner chose on the front page, checked against what it offered."""
+    kind = body["kind"]
+    if kind == "new" and _text(body["text"]) and len(body["text"]) <= 2000:
+        return {"kind": "new", "text": body["text"].strip()}
+    if kind == "review":
+        return {"kind": "review"}
+    if kind == "lesson" and data:
+        for lesson in all_lessons(data)[0]:
+            if str(lesson.folder) == body["folder"] and not lesson.finished:
+                return {"kind": "lesson", "folder": body["folder"]}
+        raise LessonError("that lesson is no longer unfinished")
+    raise LessonError("that is not something the front page offers")
+
+
+def draft(lesson: Lesson | None, stop: str, text: str | None = None) -> str:
     """A half-typed reply, kept on this machine only. It is not part of the lesson until sent."""
+    if not lesson:
+        return ""
     name = hashlib.sha256(f"{lesson.folder}\0{stop}".encode()).hexdigest()[:32]
     path = CACHE / "drafts" / name
     if text is None:
@@ -609,6 +755,16 @@ def draft(lesson: Lesson, stop: str, text: str | None = None) -> str:
 def runtime(session: str) -> Path:
     """Where this session's page can be found. One per session, so several can teach at once."""
     return CACHE / "serving" / f"{hashlib.sha256(session.encode()).hexdigest()[:32]}.json"
+
+
+def here_now(session: str, server: Server) -> None:
+    """Tell this session's later commands where the page is and what is on it."""
+    at = runtime(session)
+    at.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    at.unlink(missing_ok=True)
+    with open(os.open(at, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+        json.dump({"host": server.host, "token": server.token,
+                   "lesson": str(server.lesson.folder) if server.lesson else ""}, f)
 
 
 def running(session: str) -> dict[str, Any]:
@@ -629,8 +785,8 @@ def call(args: argparse.Namespace, path: str, body: Any = None, timeout: float =
     except urllib.error.HTTPError as refused:
         raise LessonError(json.load(refused).get("error", "refused")) from None
     except (OSError, ValueError):
-        raise LessonError("the lesson page has stopped. The lesson is saved: pick it up with "
-                          f"`serve --lesson {shlex.quote(at['lesson'])}`") from None
+        again = f" The lesson is saved: pick it up with `serve --lesson {shlex.quote(at['lesson'])}`"
+        raise LessonError(f"the lesson page has stopped.{again if at['lesson'] else ' Start it with `serve`'}") from None
 
 
 def data_dir(args: argparse.Namespace) -> Path:
@@ -638,6 +794,31 @@ def data_dir(args: argparse.Namespace) -> Path:
         return primer_sync.resolve_data_dir(args.data_dir).resolve()
     except primer_sync.SyncError as problem:
         raise LessonError(str(problem)) from None
+
+
+def lesson_for(data: Path, want: dict[str, str]) -> Lesson:
+    """The lesson asked for, open for writing: an unfinished one by folder, or a new one."""
+    if want.get("lesson"):
+        folder = Path(want["lesson"]).expanduser().resolve()
+        if not folder.is_relative_to(data / "lessons"):
+            raise LessonError(f"a lesson lives under {data / 'lessons'}")
+        lesson = Lesson(folder, write=True)
+        if lesson.finished:
+            lesson.close()
+            raise LessonError("this lesson is finished")
+    else:
+        domain, name = slug(want.get("domain", "")), slug(want.get("title", ""))
+        if not domain or not name:
+            raise LessonError("a new lesson needs --domain and --title")
+        first = data / "lessons" / domain / f"{datetime.now():%Y-%m-%d}-{name}"
+        folder, n = first, 2
+        while folder.exists():
+            folder, n = first.with_name(f"{first.name}-{n}"), n + 1
+        lesson = Lesson(folder, want["title"].strip(), domain, write=True)
+    was, session = lesson.session, want["session"]
+    if session != "default" and (not was or (was.get("id"), was["machine"]) != (session, machine())):
+        lesson.add({"type": "session", "id": session, "machine": machine()})
+    return lesson
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
@@ -648,35 +829,15 @@ def cmd_serve(args: argparse.Namespace) -> int:
         print("\n".join(kept), end="\n" if kept else "")
     except primer_sync.SyncError as problem:
         print(f"could not bring in other machines' lessons: {problem}", flush=True)
-    if args.lesson:
-        folder = Path(args.lesson).expanduser().resolve()
-        if not folder.is_relative_to(data / "lessons"):
-            raise LessonError(f"a lesson lives under {data / 'lessons'}")
-        lesson = Lesson(folder, write=True)
-        if lesson.finished:
-            raise LessonError("this lesson is finished")
-    else:
-        domain, name = slug(args.domain), slug(args.title)
-        if not domain or not name:
-            raise LessonError("a new lesson needs --domain and --title")
-        first = data / "lessons" / domain / f"{datetime.now():%Y-%m-%d}-{name}"
-        folder, n = first, 2
-        while folder.exists():
-            folder, n = first.with_name(f"{first.name}-{n}"), n + 1
-        lesson = Lesson(folder, args.title.strip(), domain, write=True)
-
-    was = lesson.session
-    if args.session != "default" and (not was or (was.get("id"), was["machine"]) != (args.session, machine())):
-        lesson.add({"type": "session", "id": args.session, "machine": machine()})
-    server = Server(lesson, data)
-    with server.changed:
-        put(lesson.folder / "notes" / "log.md", log_markdown(lesson))
-    at = runtime(args.session)
-    at.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    at.unlink(missing_ok=True)
-    with open(os.open(at, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-        json.dump({"host": server.host, "token": server.token, "lesson": str(folder)}, f)
-    print(f"page: http://{server.host}/#{server.token}\nlesson: {folder}", flush=True)
+    want = {k: getattr(args, k) for k in ("lesson", "domain", "title", "session")}
+    server = Server(lesson_for(data, want) if any((args.lesson, args.domain, args.title)) else None, data)
+    if server.lesson:
+        with server.changed:
+            put(server.lesson.folder / "notes" / "log.md", log_markdown(server.lesson))
+    here_now(args.session, server)
+    print(f"page: http://{server.host}/#{server.token}", flush=True)
+    print(f"lesson: {server.lesson.folder}" if server.lesson else "lesson: none yet. Run `wait` for the learner's pick",
+          flush=True)
 
     def stop(*_: Any) -> None:
         raise KeyboardInterrupt
@@ -691,6 +852,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     if server.dirty and not server.gone:
         server.sync()
         print(server.saved["text"], flush=True)
+    at = runtime(args.session)
     try:
         if json.loads(at.read_text())["token"] == server.token:
             at.unlink()
@@ -699,14 +861,21 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-def _wait(args: argparse.Namespace, stop: str) -> int:
+def _wait(args: argparse.Namespace, stop: str, quiet: bool = False) -> int:
     got = call(args, f"/wait?id={stop}&s={args.timeout}", timeout=args.timeout + 30)
     if got["reply"] is not None:
         print(f"LEARNER: {got['reply']}")
+    if pick := got["pick"]:
+        say = {"lesson": f"unfinished lesson\nrun: open --lesson {shlex.quote(pick.get('folder', ''))}",
+               "new": f"something new: {pick.get('text')}\nrun: open --domain D --title T",
+               "review": f"the questions due for review\nrun: open --domain {REVIEW} --title \"Review\""}
+        print(f"LEARNER PICKED {say[pick['kind']]}")
+    if got["reply"] is not None or pick:
         return 0
     if got["gone"]:
         raise LessonError(got["gone"])
-    print(f"STILL WAITING. {got['sync']['text']}. Run `wait` again, or end the turn; the lesson keeps.")
+    if not quiet:
+        print(f"STILL WAITING. {got['sync']['text']}. Run `wait` again, or end the turn; the lesson keeps.")
     return STILL_WAITING
 
 
@@ -731,11 +900,26 @@ def cmd_send(args: argparse.Namespace) -> int:
 
 
 def cmd_wait(args: argparse.Namespace) -> int:
-    lesson = Lesson(Path(running(args.session)["lesson"]))
+    at = running(args.session)["lesson"]
+    lesson = Lesson(Path(at)) if at else None
+    if not lesson or lesson.finished:
+        return _wait(args, "")
     if lesson.open_stop:
         return _wait(args, lesson.open_stop["id"])
-    call(args, "/wait?id=none&s=0")         # is the page still up?
+    last = [e for e in lesson.events if e["type"] != "session"][-1]
+    if last["type"] == "reply":         # said while no session was listening
+        return _wait(args, last["id"])
+    if _wait(argparse.Namespace(**{**vars(args), "timeout": 0}), "", quiet=True) == 0:
+        return 0
     print(f"no stop is open: {lesson.where()}")
+    return 0
+
+
+def cmd_open(args: argparse.Namespace) -> int:
+    want = {k: getattr(args, k) for k in ("lesson", "domain", "title", "session")}
+    if want["lesson"]:
+        want["lesson"] = str(Path(want["lesson"]).expanduser().resolve())
+    print(f"lesson: {call(args, '/open', want)['lesson']}")
     return 0
 
 
@@ -749,7 +933,10 @@ def cmd_notes(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    print(summary(Lesson(Path(args.lesson or running(args.session)["lesson"]).expanduser().resolve())))
+    folder = args.lesson or running(args.session)["lesson"]
+    if not folder:
+        raise LessonError("no lesson is open yet. `list` shows the unfinished ones")
+    print(summary(Lesson(Path(folder).expanduser().resolve())))
     return 0
 
 
@@ -780,8 +967,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", default=None)
     parser.add_argument("--session", default="default", help="the Claude Code session ID")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("serve"); p.set_defaults(run=cmd_serve)
-    p.add_argument("--lesson", default=""); p.add_argument("--domain", default=""); p.add_argument("--title", default="")
+    for name, run in (("serve", cmd_serve), ("open", cmd_open)):
+        p = sub.add_parser(name); p.set_defaults(run=run)
+        for option in ("--lesson", "--domain", "--title"):
+            p.add_argument(option, default="")
     p = sub.add_parser("send"); p.set_defaults(run=cmd_send)
     p.add_argument("step", nargs="?", default="-"); p.add_argument("--timeout", type=int, default=WAIT_SECONDS)
     p = sub.add_parser("wait"); p.set_defaults(run=cmd_wait)

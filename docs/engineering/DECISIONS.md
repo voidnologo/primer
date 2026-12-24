@@ -6,6 +6,18 @@ Format: decision, context, alternatives considered, tradeoff accepted.
 
 ---
 
+## D-0035 · 2026-12-24 · The lesson page is a committed React build, in the "Night table" look
+
+**Decision:** `frontend/` (React 19, TypeScript, Vite) builds to one file, `tools/lesson_page.html`, which is committed with its license notices. CI rebuilds it and fails on any difference. `/primer` with no argument opens a front page, and the learner's pick reaches the session through the same waiting command as a reply.
+
+**Look.** The maintainer chose "Night table" from three working mockups: dark teal, a darker panel for the figure, yellow for whatever matters now, green for the learner's own words. The question and the reply box touch. "Explain it another way" and "Take a side path" sit under the box, out of the path between reading and typing. Lessons with no figure use one centered column.
+
+**Nobody listening.** A session can wait only nine minutes at a time, so a learner can reply to an empty room. The server knows whether a reply or pick was collected, the page says so within seconds, and the next `wait` hands it over. A waiting command that was killed never swallows one.
+
+**Alternatives:** building on the learner's machine (rejected: needs Node); building only at release (rejected: `/primer update` is a git pull, so there is no release step); a light theme (deferred: nice to have).
+
+---
+
 ## D-0034 · 2026-12-24 · Lessons move to a browser page attached to the learner's session, and the record comes first
 
 **Decision:** Full lessons move from the terminal to a local page. The learner's own Claude Code session stays the tutor and drives the page with a stdlib command, `tools/primer_lesson.py`. **Every step is written to `notes/lesson.jsonl` and flushed before anyone sees it, and a reply is on disk before the learner is told it arrived.** The page, the readable log and a resumed lesson are all drawn from that file. Each lesson gets a folder whose `README.md` is the article. Requirements and architecture are in Proposal 0006, which replaces 0005.

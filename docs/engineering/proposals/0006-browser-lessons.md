@@ -100,8 +100,8 @@ lessons/rpg/2027-01-05-coriolis-combat/
 
 ## Build order
 
-1. **Lesson record and server.** *Done when* a lesson killed mid-question comes back whole, on either machine.
-2. **The page.** Landing page and lesson screen. *Done when* a lesson of text and stops can be taught start to finish.
+1. **[built]** **Lesson record and server.** *Done when* a lesson killed mid-question comes back whole, on either machine.
+2. **[built, not yet used for a real lesson]** **The page.** Landing page and lesson screen. *Done when* a lesson of text and stops can be taught start to finish.
 3. **Core figures.** Map with zones, cover and sight lines, turn order, odds, drawing kit. *Done when* all four read correctly on GitHub.
 4. **The article** and its checks.
 5. **Coriolis combat, for real,** across two machines. *Done when* it holds up and what went wrong is fixed.

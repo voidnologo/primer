@@ -29,3 +29,7 @@ __pycache__/
 *.swo
 .idea/
 .vscode/
+
+# The lesson page is built from frontend/ and committed as tools/lesson_page.html
+node_modules/
+frontend/dist/
